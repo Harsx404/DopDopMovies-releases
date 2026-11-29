@@ -73,6 +73,12 @@ export function parseStreams(data) {
   return { qualities, subtitles };
 }
 
+// Each worker host has a daily request quota; once spent it answers 429 (Cloudflare 1027)
+// until it resets. A host that said so is skipped for a while instead of asked on every play.
+const COOL_MS = 30 * 60_000;
+const coolUntil = new Map();
+const cooling = (node) => (coolUntil.get(node) ?? 0) > Date.now();
+
 async function call(node, path, id) {
   const headers = { "User-Agent": UA, Origin: BASE, Referer: `${BASE}/`, Accept: "application/json" };
   const tok = await dnsFetch(`${node}/api/token`, {
@@ -81,6 +87,7 @@ async function call(node, path, id) {
     body: JSON.stringify({ ipv4: null }),
     signal: AbortSignal.timeout(8000),
   });
+  if (tok.status === 429) { coolUntil.set(node, Date.now() + COOL_MS); throw new Error("servers are over their daily limit, try later"); }
   if (!tok.ok) throw new Error(`token HTTP ${tok.status}`);
   const { token } = await tok.json();
   const res = await dnsFetch(`${node}${path}`, { headers: { ...headers, "X-API-Token": token }, signal: AbortSignal.timeout(30000) });
@@ -95,8 +102,9 @@ export async function resolve(req) {
   const q = `type=tv&id=${id}&season=${season}&episode=${episode}`;
   const start = fnv(`tv-${id}-${season}-${episode}`) % NODES.length;
   let lastErr;
-  for (let k = 0; k < Math.min(3, NODES.length); k++) {
-    const node = NODES[(start + k) % NODES.length];
+  const order = NODES.map((_, k) => NODES[(start + k) % NODES.length]).filter((n) => !cooling(n)).slice(0, 3);
+  if (!order.length) throw new Error("KatDrama: servers are over their daily limit, try later");
+  for (const node of order) {
     try {
       const data = await call(node, `/api/core/streams?${q}`, id);
       const { qualities } = parseStreams(data);

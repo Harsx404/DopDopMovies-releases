@@ -157,11 +157,11 @@ async function resolveVidZen(tmdbId, type, season, episode, servers = VIDZEN_SER
 // City endpoints on api.wecollege.net — ordered per provider. Cities behind a
 // dead CDN fail the playback check and fall through to the next, the same way
 // the official player iterates its server list.
-async function resolveVideasy(provider, tmdbId, type, season, episode) {
+async function resolveVideasy(provider, tmdbId, type, season, episode, hint = {}) {
   let lastErr = null;
   for (const base of VIDEASY_APIS) {
     try {
-      return await resolveVideasyVia(base, provider, tmdbId, type, season, episode);
+      return await resolveVideasyVia(base, provider, tmdbId, type, season, episode, hint);
     } catch (e) {
       lastErr = e;
       console.log(`  videasy ${provider} via ${base.api}: ${e.message.slice(0, 70)}`);
@@ -199,21 +199,38 @@ async function seedFor(base, tmdbId, fresh = false) {
   return pending;
 }
 
-async function resolveVideasyVia(base, provider, tmdbId, type, season, episode) {
+// Title details for the sources call. Every server asks for the same title at once, and the
+// details host stalls when asked several times in parallel (seen: 40s timeouts), so one
+// request per title is shared and kept. When it is slow the app's own title and year stand in.
+const META_TTL_MS = 6 * 3600_000;
+const metas = new Map();
+function metaFor(base, type, tmdbId) {
+  const key = `${base.db}|${type}|${tmdbId}`;
+  const hit = metas.get(key);
+  if (hit && Date.now() - hit.at < META_TTL_MS) return hit.meta;
+  const meta = dnsFetch(`${base.db}/3/${type}/${tmdbId}?api_key=test`, {
+    headers: { "User-Agent": UA, Referer: base.referer }, signal: AbortSignal.timeout(8000),
+  }).then(async (r) => (r.ok ? JSON.parse(await r.text()) : null));
+  metas.set(key, { at: Date.now(), meta });
+  meta.then((m) => { if (!m) metas.delete(key); }, () => metas.delete(key));
+  if (metas.size > 300) metas.delete(metas.keys().next().value);
+  return meta;
+}
+
+async function resolveVideasyVia(base, provider, tmdbId, type, season, episode, hint = {}) {
   const endpoints = base.fmt === "city"
     ? (VIDEASY_CITIES[provider] || ["miami", "boise"]).map((c) => `${c}/sources`)
     : [VIDEASY_ENDPOINTS.legacy[provider] || "cdn/sources-with-title"];
 
   // Title details and the seed don't depend on each other: ask for both at once.
-  const [metaR, firstSeed] = await Promise.all([
-    dnsFetch(`${base.db}/3/${type}/${tmdbId}?api_key=test`, { headers: { "User-Agent": UA, Referer: base.referer } }),
+  const [meta, firstSeed] = await Promise.all([
+    metaFor(base, type, tmdbId).catch(() => null),
     seedFor(base, tmdbId),
   ]);
-  let title = "Unknown", year = "2000", imdbId = "", totalSeasons = "";
-  if (metaR.ok) {
-    const meta = JSON.parse(await metaR.text());
-    title = meta.title || meta.name || "Unknown";
-    year = (meta.release_date || meta.first_air_date || "2000-01-01").slice(0, 4);
+  let title = hint.title || "Unknown", year = hint.year ? String(hint.year) : "2000", imdbId = "", totalSeasons = "";
+  if (meta) {
+    title = meta.title || meta.name || title;
+    year = (meta.release_date || meta.first_air_date || year).slice(0, 4);
     imdbId = meta.imdb_id || "";
     totalSeasons = meta.number_of_seasons ? String(meta.number_of_seasons) : "";
   }
@@ -248,6 +265,7 @@ async function resolveVideasyVia(base, provider, tmdbId, type, season, episode) 
       text = await r.text();
     }
 
+    if (r.status === 429) limitedUntil.set(base.api, Date.now() + LIMIT_PAUSE_MS);
     if (!r.ok) throw new Error(`HTTP ${r.status} — ${text.slice(0, 80)}`);
 
     const data = JSON.parse(Pf(text, p.get("seed"), parseInt(tmdbId)));
@@ -306,7 +324,7 @@ export async function resolve(req, { source, params }) {
   const { id, type, season, episode } = req;
   // VidZen is its own server in the list now, not a hidden fallback.
   if (params.only === "vidzen") return resolveVidZen(id, type, season, episode, params.server ? [params.server] : VIDZEN_SERVERS);
-  const viaVideasy = resolveVideasy(source, id, type, season, episode);
+  const viaVideasy = resolveVideasy(source, id, type, season, episode, { title: req.title, year: req.year });
   if (params.fallback !== "vidzen") return viaVideasy;
   return viaVideasy.catch((e) => {
     console.log("  videasy upstream down, vidzen fallback:", e.message.slice(0, 60));

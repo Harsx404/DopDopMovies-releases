@@ -121,15 +121,29 @@ async function vegaText(url, base) {
   return r.text();
 }
 
+// These sites hop domains often and redirect the old one to the new home page, dropping the
+// query. A search that lands on another origin is asked again there, and the move is
+// remembered so later plays go straight to the new host.
+const movedTo = new Map();
+const hostOf = (base) => movedTo.get(base) || base;
+function noteMove(base, finalUrl) {
+  try {
+    const to = new URL(finalUrl).origin;
+    if (to !== new URL(base).origin) { movedTo.set(base, to); return to; }
+  } catch {}
+  return null;
+}
+
 async function vegaSearch(query, base, retried = false) {
+  if (!retried) base = hostOf(base);
   const r = await dnsFetch(`${base}/search.php?q=${encodeURIComponent(query)}&page=1`, {
     headers: { "User-Agent": UA, Accept: "application/json" },
   });
   if (!r.ok) throw new Error(`search HTTP ${r.status}`);
   const finalUrl = r.headers.get('x-final-url') || base + '/search.php';
   const body = await r.text();
-  if (!retried && body.trimStart().startsWith('<') && new URL(finalUrl).origin !== new URL(base).origin)
-    return vegaSearch(query, new URL(finalUrl).origin, true);
+  const moved = retried ? null : noteMove(base, finalUrl);
+  if (moved) return vegaSearch(query, moved, true);
   let data;
   try { data = JSON.parse(body); } catch { throw new Error('Search endpoint returned a page instead of catalog data'); }
   return (data.hits || []).map(h => h.document).filter(h => h?.permalink && h.post_title)
@@ -151,7 +165,8 @@ export function parseVegaHtmlSearch(html, base) {
 // vegamoviess.mobi / vega-hot.com clones: no search.php API — they answer the
 // classic "do=search&subaction=search&story=" form and return HTML post cards
 // whose anchors carry the full title in `title=` / inner text.
-async function vegaSearchHtml(query, base) {
+async function vegaSearchHtml(query, base, retried = false) {
+  if (!retried) base = hostOf(base);
   // The clone's search tokenizes badly on punctuation — "India's" misses
   // "Indias" posts entirely, so strip quotes/apostrophes from the story term.
   const story = query.replace(/[''\"`]/g, "");
@@ -160,7 +175,10 @@ async function vegaSearchHtml(query, base) {
   });
   if (!r.ok) throw new Error(`search HTTP ${r.status}`);
   const html = await r.text();
-  return parseVegaHtmlSearch(html, r.headers.get('x-final-url') || base);
+  const finalUrl = r.headers.get('x-final-url') || base;
+  const moved = retried ? null : noteMove(base, finalUrl);
+  if (moved) return vegaSearchHtml(query, moved, true);
+  return parseVegaHtmlSearch(html, finalUrl);
 }
 
 // "Download Title (2024) Hindi WEB-DL 480p 720p" → {title, year}
@@ -536,7 +554,12 @@ export function rank4khdhubRelease(r) {
   if (HDHUB_BAD_RE.test(s.replace(/[._]/g, " "))) return -1;
   // Season packs/episodes on a movie page aren't the film.
   if (/\bS\d{1,2}E\d{1,3}\b|\bS\d{1,2}\b.*complete/i.test(s)) return -1;
-  let score = /2160p|\b4k\b|uhd/i.test(s) ? 300 : /1080p/i.test(s) ? 200 : /720p/i.test(s) ? 100 : 50;
+  // 1080p leads: a 2160p file is 40-80 Mbit/s, which Drive hands over (and the local audio
+  // remux turns out) slower than it plays, so playback sat buffering. 4K stays next in line.
+  let score = /1080p/i.test(s) ? 300 : /2160p|\b4k\b|uhd/i.test(s) ? 250 : /720p/i.test(s) ? 200 : 50;
+  // Dolby Vision without an HDR10 base layer shows nothing or wrong colours in the player.
+  if (/\bDV\b|dolby.?vision|\bDoVi\b/i.test(s)) score -= /HDR10|\bHDR\b/i.test(s) ? 10 : 60;
+  if (/h\.?265|x265|hevc/i.test(s)) score -= 3;
   // Inside a tier: the encode streams better than an 80GB remux, and H264 plays
   // where HEVC isn't decoded.
   if (/remux/i.test(s)) score -= 20;

@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.11.19.2",
+  "version": "2026.11.29.3",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
       "file": "modules/videasy.mjs",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "config": {
         "apis": [
           {
@@ -115,7 +115,7 @@
     },
     "vega": {
       "file": "modules/vega.mjs",
-      "version": "1.3.1",
+      "version": "1.3.2",
       "config": {
         "pixeldrain": "https://pixeldrain.dev"
       }
@@ -367,7 +367,7 @@
     },
     "katdrama": {
       "file": "modules/katdrama.mjs",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "config": {
         "base": "https://vidsync.pro"
       }
@@ -413,6 +413,16 @@
             "base": "https://moviesleech.help"
           }
         }
+      }
+    },
+    "kisskh": {
+      "file": "modules/kisskh.mjs",
+      "version": "1.0.0",
+      "config": {
+        "bases": [
+          "https://kisskh.ovh",
+          "https://kisskh.co"
+        ]
       }
     }
   },
@@ -500,7 +510,8 @@
         "only": "vidzen",
         "server": "mars"
       },
-      "resolveTimeoutMs": 30000
+      "resolveTimeoutMs": 30000,
+      "fallback": "vidzen-ceres"
     },
     {
       "id": "4khdhub",
@@ -717,11 +728,11 @@
         "name": "VegaMovies",
         "search": [
           {
-            "base": "https://vegamovies10.co.in",
+            "base": "https://vegamovies20.co.in",
             "api": "html"
           },
           {
-            "base": "https://vegamoviess.mobi",
+            "base": "https://vegamovies10.co.in",
             "api": "html"
           }
         ]
@@ -740,7 +751,7 @@
         "name": "MoviesDrive",
         "search": [
           {
-            "base": "https://new3.moviesdrive.cyou",
+            "base": "https://new5.moviesdrive.cyou",
             "api": "typesense"
           }
         ]
@@ -816,7 +827,18 @@
       "note": "Asian drama · subtitles · finds shows by ID",
       "subtitles": true,
       "scope": "kdrama",
-      "module": "katdrama"
+      "module": "katdrama",
+      "fallback": "vidzen-polaris"
+    },
+    {
+      "id": "kisskh",
+      "label": "Kyoto",
+      "kind": "hls",
+      "note": "Asian drama · many subtitle languages",
+      "subtitles": true,
+      "scope": "kdrama",
+      "resolveTimeoutMs": 30000,
+      "module": "kisskh"
     }
   ],
   "files": {
@@ -838,8 +860,9 @@
     "modules/games-m4ckd0ge.mjs": "875c28cf8777f1c837540d632d9b2886d10dce794fdb97558c0d8ffc9bb15490",
     "modules/hianime.mjs": "1ab2eea16660a23cebc95d9cfc73dedfed673883b6c6848df3b60af113147ce7",
     "modules/kaa.mjs": "8c048d954206d7da33ab19fdc54090df9105beae3682c580a0a474a8136fbe21",
-    "modules/katdrama.mjs": "2a4657f4f76d8a41d03e49466dfda47edabf1eb92c15a359f59fc4967ec1d513",
+    "modules/katdrama.mjs": "0bfde56bcfaccadca298a930129bdde1a449a565153d26ea7a3b2ec1a55f3792",
     "modules/kissasian.mjs": "952cd035e9ea96114862159b83c3f38044c959d7f1dfe9436beba053315b9d3d",
+    "modules/kisskh.mjs": "b345bd887faa286f768ac08e1210e23ce6fa2ec5f2ca8d819417e5c96883dea1",
     "modules/live-media.mjs": "3dfe3c09e0d7ebc10ecf36e458c4b9acd4eba7afd1e52b3cebbdb54d93d39cf3",
     "modules/live-pluto.mjs": "49129797e153443b9b84ccaf8e574cf8cd1ef8329998e37a63801c53ae13de04",
     "modules/live-scores.mjs": "b0b3c75ab7fb0b53f28e42596b196812a66be7a74e24758d1142df078185f230",
@@ -859,9 +882,9 @@
     "modules/read-novelfull.mjs": "60739e2f655de2f8ce847b8dcad729a82730b523220b4361f00e1e9549533ac1",
     "modules/read-rco.mjs": "5256845a0eb4c22bf156bc078f45a807b83096c74f7168933aa8e92205d1248a",
     "modules/vega-domains.mjs": "71ab7c377bde7585867262c516efb873970228295934e3efacc197a0ed1509f3",
-    "modules/vega.mjs": "57e414e3b649323466503d2cef8a097ccd3e7d70953a732fce03ee1c9e0c23b8",
+    "modules/vega.mjs": "c573c03a5d487a3acfbcf4e4334132f75473b757e3c48f73ac940d5401924324",
     "modules/vidcore.mjs": "c5aed40afa2f6c14123ea19a824be0232c09b4cd5171d694438abbc273698a8b",
-    "modules/videasy.mjs": "5d5c018b6d285841d26d41d3c5a544b217e94787acf40930eeb5f7baa7cfaa94",
+    "modules/videasy.mjs": "91c6ba5ed1644e435c99c479fbdb5be33f78ce81282b8d9cb15cefb89676bb54",
     "modules/vidsrc.mjs": "3f0fe46b3387280e77020bf8ace01992376834ad49d645aeeb88e240bfbf4263",
     "modules/wing-crush.wasm": "40c923580779e2a850fc5ab3f0046be565ed717883cf4547ed3a87de2450bdcf",
     "modules/wing.mjs": "f1ffb2a0f52011617b0a67b0d93e35c5cc956334299881d7dcf8875876a99614",
