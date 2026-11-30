@@ -199,6 +199,16 @@ export async function resolve(req) {
     if (entry) tries.push([entry, ep]);
     const abs = await tmdbAbsoluteEpisode(req.id || req.tmdbId, season, ep).catch(() => null);
     if (abs) tries.push([first, abs]);
+  } else if (type === "tv" && !parseInt(req.animeEp)) {
+    // TMDB can list a sequel inside season 1 (Solo Leveling: 25 eps) while
+    // AniList splits it — walk SEQUEL relations past each entry's end.
+    let media = first, n = ep;
+    for (let hop = 0; hop < 6 && media?.episodes && n > media.episodes; hop++) {
+      n -= media.episodes;
+      media = await sequelOf(media, 1).catch(() => null);
+    }
+    if (media && media !== first) tries.push([media, n]);
+    tries.push([first, ep]);
   } else {
     tries.push([first, type === "movie" ? 1 : ep]);
   }

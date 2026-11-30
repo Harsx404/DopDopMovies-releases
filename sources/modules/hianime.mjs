@@ -269,7 +269,7 @@ async function parseRenditions(masterM3u8, embedUrl, serverName, mode) {
 }
 
 /** Main DopDop Source Pack resolve implementation */
-export async function resolve(req, ctx = {}) {
+async function resolveOnce(req, ctx = {}) {
   const title = req.cartoonTitle || req.title || req.q;
   if (!title && !req.malId) {
     throw new Error("HiAnime: title or malId required");
@@ -320,7 +320,9 @@ export async function resolve(req, ctx = {}) {
       if (abs) targetEp = episodes.find((e) => e.num === abs);
     }
     if (!targetEp) {
-      throw new Error(`HiAnime: no S${season} E${reqEp} of ${show.title}`);
+      const err = new Error(`HiAnime: no S${season} E${reqEp} of ${show.title}`);
+      if (!show.wholeShow && reqEp > episodes.length) err.overflow = episodes.length;
+      throw err;
     }
 
     const servers = await getServers(targetEp.id, show.slug);
@@ -357,3 +359,16 @@ export async function resolve(req, ctx = {}) {
   };
 }
 
+
+// TMDB sometimes lists a sequel inside season 1 (Solo Leveling: one season,
+// 25 eps) while anime sites split it into "Season 2" entries. An episode past
+// the entry's end moves on to the next season's entry.
+export async function resolve(req, ctx = {}) {
+  try {
+    return await resolveOnce(req, ctx);
+  } catch (err) {
+    if (!err.overflow || req.malId || req.animeEp || (req.type || "tv") !== "tv") throw err;
+    const ep = (Number(req.episode) || 1) - err.overflow;
+    return resolveOnce({ ...req, season: (Number(req.season) || 1) + 1, episode: ep }, ctx);
+  }
+}

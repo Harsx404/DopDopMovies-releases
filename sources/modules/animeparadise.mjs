@@ -29,7 +29,24 @@ async function resolveAnimeParadise(query, epNum) {
   const searchData = JSON.parse(await searchResp.text());
   const results = searchData.data || [];
   if (results.length === 0) throw new Error(`AnimeParadise: no results for "${query}"`);
-  const anime = results[0];
+  // A bare title can rank a sequel first ("Solo Leveling" → Season 2), so pick
+  // the closest English link/title; ties keep AP's order. No overlap at all
+  // (romanized-only hits) still falls back to results[0].
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  const qw = new Set(norm(query));
+  const score = (r) => {
+    let best = 0;
+    for (const t of [String(r.link || "").replace(/-/g, " "), r.title]) {
+      const cw = new Set(norm(t));
+      if (!cw.size || !qw.size) continue;
+      let hit = 0;
+      for (const w of qw) if (cw.has(w)) hit++;
+      best = Math.max(best, hit / qw.size + (hit / cw.size) * 0.01);
+    }
+    return best;
+  };
+  let anime = results[0], top = score(anime);
+  for (const r of results.slice(1)) { const s = score(r); if (s > top) { anime = r; top = s; } }
   const link = anime.link || anime._id;
 
   // Step 2: Get anime detail (to get _id)
@@ -46,7 +63,12 @@ async function resolveAnimeParadise(query, epNum) {
   if (episodes.length === 0) throw new Error(`AnimeParadise: no episodes for ${anime.title || query}`);
 
   // Find the requested episode
-  const ep = episodes.find((e) => parseInt(e.number) === epNum) || episodes[0];
+  const ep = episodes.find((e) => parseInt(e.number) === epNum);
+  if (!ep) {
+    const err = new Error(`AnimeParadise: no EP ${epNum} of ${anime.title || query}`);
+    if (epNum > episodes.length) err.overflow = episodes.length;
+    throw err;
+  }
   const uid = ep.uid;
   const origin = ep.origin || animeId;
   if (!uid) throw new Error(`AnimeParadise: no uid for EP ${epNum}`);
@@ -110,6 +132,17 @@ async function resolveAnimeParadise(query, epNum) {
 }
 
 export async function resolve(req) {
+  try {
+    return await resolveOnce(req);
+  } catch (err) {
+    // TMDB may list a sequel inside season 1 (Solo Leveling: 25 eps) while AP
+    // splits it off — an episode past the entry's end moves to the next season.
+    if (!err.overflow || req.type !== "tv" || parseInt(req.animeEp)) throw err;
+    return resolveOnce({ ...req, season: (Number(req.season) || 1) + 1, episode: (Number(req.episode) || 1) - err.overflow });
+  }
+}
+
+async function resolveOnce(req) {
   const { id, type, season, episode, animeEp } = req;
   const title = req.cartoonTitle || req.q;
   if (!title) throw new Error("AnimeParadise: title required");

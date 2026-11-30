@@ -18,7 +18,7 @@ const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").tr
 async function findMalId(title, season) {
   const n = Number(season) || 1;
   const search = n > 1 ? `${title} season ${n}` : title;
-  const query = `query($s:String){Page(perPage:10){media(search:$s,type:ANIME,isAdult:false){idMal format season title{romaji english}}}}`;
+  const query = `query($s:String){Page(perPage:10){media(search:$s,type:ANIME,isAdult:false){id idMal format episodes season title{romaji english}}}}`;
   const res = await dnsFetch("https://graphql.anilist.co", {
     method: "POST",
     headers: { "User-Agent": UA, "Content-Type": "application/json", Accept: "application/json" },
@@ -34,7 +34,25 @@ async function findMalId(title, season) {
     return names.some((name) => words.every((w) => name.includes(w)) && (n === 1 ? !/\b(season [2-9]|[2-9](nd|rd|th) season)\b/.test(name) : seasonMark.test(name)));
   };
   // Nothing certain means no answer: another show must never play in its place.
-  return list.find(fits)?.idMal ?? null;
+  return list.find(fits) ?? null;
+}
+
+// TMDB can list a sequel inside season 1 (Solo Leveling: 25 eps) while
+// AniList/MAL split it — walk SEQUEL relations past each entry's end.
+async function walkSequels(media, ep) {
+  let cur = media, n = ep;
+  for (let hop = 0; hop < 6 && cur?.episodes && n > cur.episodes; hop++) {
+    n -= cur.episodes;
+    const res = await dnsFetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: { "User-Agent": UA, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query: "query($id:Int){Media(id:$id){relations{edges{relationType node{id idMal type format episodes}}}}}", variables: { id: cur.id } }),
+    });
+    if (!res.ok) return null;
+    const edges = (await res.json())?.data?.Media?.relations?.edges ?? [];
+    cur = edges.map((e) => e.relationType === "SEQUEL" && e.node.type === "ANIME" && ["TV", "TV_SHORT", "ONA"].includes(e.node.format) ? e.node : null).find(Boolean) ?? null;
+  }
+  return cur?.idMal ? { malId: cur.idMal, ep: n } : null;
 }
 
 // The embed marks every subtitle "en", whatever it is. Its label is what's right ("French (- Francais(France))").
@@ -66,12 +84,20 @@ function deobfuscateBlob(b64) {
 }
 
 export async function resolve(req, ctx = {}) {
-  const malId = req.malId || (await findMalId(req.cartoonTitle || req.title || req.q, req.season));
+  let malId = req.malId;
+  let ep = parseInt(req.animeEp) || Number(req.episode) || 1;
+  if (!malId) {
+    const media = await findMalId(req.cartoonTitle || req.title || req.q, req.season);
+    malId = media?.idMal;
+    if (media && !parseInt(req.animeEp) && media.episodes && ep > media.episodes) {
+      const next = await walkSequels(media, ep).catch(() => null);
+      if (next) ({ malId, ep } = next);
+    }
+  }
   if (!malId || !/^\d+$/.test(String(malId))) {
     throw new Error("ZokoAnime: couldn't identify this title");
   }
 
-  const ep = parseInt(req.animeEp) || Number(req.episode) || 1;
   const mode = /dub/i.test(req.animeLang || "") ? "dub" : "sub";
   const embedUrl = `${EMBED_URL}/stream/mal/${malId}/${ep}/${mode}`;
 

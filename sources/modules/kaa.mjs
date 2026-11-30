@@ -142,6 +142,7 @@ async function resolveKaa(title, type, season, episode, tmdbId, animeLang) {
     if (abs) epNum = abs;
   }
 
+  let overflow = 0;
   const qualities = [];
   const subtitles = [];
   const seenSub = new Set();
@@ -157,7 +158,11 @@ async function resolveKaa(title, type, season, episode, tmdbId, animeLang) {
         epRow = (data.result || []).find((e) => e.episode_number === epNum || Math.floor(parseFloat(e.episode_string)) === epNum);
       }
     }
-    if (!epRow) return [];
+    if (!epRow) {
+      const last = Math.max(0, ...(head.pages || []).flatMap((p) => p.eps || []).map(Math.floor), ...(head.result || []).map((e) => e.episode_number || 0));
+      if (found.dedicated || Number(season) <= 1) overflow = last && epNum > last ? last : 0;
+      return [];
+    }
 
     const epData = await kaaJson(`/api/show/${show.slug}/episode/ep-${epNum}-${epRow.slug}`);
     const out = [];
@@ -218,10 +223,21 @@ async function resolveKaa(title, type, season, episode, tmdbId, animeLang) {
 
   const perLang = await Promise.all(langOrder.map((l) => kaaLangStreams(l, /^en/i.test(l) ? "dub" : "sub").catch(() => [])));
   for (const qs of perLang) qualities.push(...qs);
-  if (!qualities.length) throw new Error("KickAssAnime: no playable streams");
+  if (!qualities.length) {
+    const err = new Error("KickAssAnime: no playable streams");
+    if (overflow) err.overflow = overflow;
+    throw err;
+  }
   return { cdn: "kaa.lt", verified: true, qualities, subtitles };
 }
 
+// TMDB may list a sequel inside season 1 (Solo Leveling: 25 eps) while KAA
+// splits it off — an episode past the entry's end moves to the next season.
 export async function resolve(req) {
-  return resolveKaa(req.cartoonTitle, req.type, req.season, req.episode, req.id, req.animeLang);
+  try {
+    return await resolveKaa(req.cartoonTitle, req.type, req.season, req.episode, req.id, req.animeLang);
+  } catch (err) {
+    if (!err.overflow || req.type !== "tv") throw err;
+    return resolveKaa(req.cartoonTitle, req.type, (Number(req.season) || 1) + 1, (Number(req.episode) || 1) - err.overflow, req.id, req.animeLang);
+  }
 }

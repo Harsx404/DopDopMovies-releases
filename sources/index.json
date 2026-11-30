@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.11.30.1",
+  "version": "2026.11.30.2",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
@@ -844,7 +844,7 @@
   "files": {
     "modules/adult-nhentai.mjs": "629a422ecb1c027954db1ff6db7d9c93ba44f352455de9916aec01eaa3e4a11d",
     "modules/adult-video.mjs": "d8a8e33cb8f885d809d5f694c23d740ea35a8223f3fca26a00fd20eee33bd426",
-    "modules/animeparadise.mjs": "3db747e359758b10de1b0e5e3165b7881fa1530719e993e42ffd8748fd56aa95",
+    "modules/animeparadise.mjs": "5c2a2cc89804ff15fc20853f4fa5b5ef0c14fb30ed6953fc6c8ec7fdec195170",
     "modules/audio-jiosaavn.mjs": "1f38be6ecb1cea08a5b4800a222079f1d85b71c50eda664d6085294a0fd15991",
     "modules/audio-radio.mjs": "fa5bd058b22fffb290b7ce9d0ab259e1a72d98443c8ba0e782bbb347e151df3c",
     "modules/cartoons.mjs": "9f2111a190d03281a20762afe50355dc80d3ca0a01926bda057ddbf69f6ee74f",
@@ -858,8 +858,8 @@
     "modules/games-gamebounty.mjs": "d3e4130bef12b0215eee04e2067d0bc7e3ee0660f4bb1be091124299bac7ef9c",
     "modules/games-gogrevived.mjs": "1463369daaae40ff8d1bc12d4658479495f4214b91b939468bcacdf697555f0c",
     "modules/games-m4ckd0ge.mjs": "875c28cf8777f1c837540d632d9b2886d10dce794fdb97558c0d8ffc9bb15490",
-    "modules/hianime.mjs": "1ab2eea16660a23cebc95d9cfc73dedfed673883b6c6848df3b60af113147ce7",
-    "modules/kaa.mjs": "8c048d954206d7da33ab19fdc54090df9105beae3682c580a0a474a8136fbe21",
+    "modules/hianime.mjs": "3d371da956f9cf21c7724d391ef7fc2b4e7760408d8cf4c430b8de003489042f",
+    "modules/kaa.mjs": "d945db3e2c337a36bb2e9e4a9a29f80b900e6030f4cee502ab3729bd917dd1cc",
     "modules/katdrama.mjs": "0bfde56bcfaccadca298a930129bdde1a449a565153d26ea7a3b2ec1a55f3792",
     "modules/kissasian.mjs": "952cd035e9ea96114862159b83c3f38044c959d7f1dfe9436beba053315b9d3d",
     "modules/kisskh.mjs": "b345bd887faa286f768ac08e1210e23ce6fa2ec5f2ca8d819417e5c96883dea1",
@@ -869,7 +869,7 @@
     "modules/live-sportsindx.mjs": "03d77b85a49431efeb366c0b99d5c5f9d57b8c8e5f4ecac9ee15d24a72ca3fc4",
     "modules/live-streamfree.mjs": "79b8cac36078212d7a2c73fae6a0a344865028d3a25432cb1047a1dd7f3e8bc7",
     "modules/live-timstreams.mjs": "e3095c05fe3bac8ff361309b4768dec70f546f797cba4965f8f1cbfcc160c0ee",
-    "modules/megaplay.mjs": "125de7df1b2d071fb76519e927bbc3b75399fc0a5d982c7e4d8c6665787b3875",
+    "modules/megaplay.mjs": "f70d8a478fc18636d4b58ff0e7260a5b69efc6e3ca2fa86ab8c98783f25c3019",
     "modules/nepu.mjs": "f074229624726f76cbf3db8f888de5fec9e4522a91826d346700b0f5f8c4123a",
     "modules/piratexplay.mjs": "9920721bf02899c46decc0694ac2a9dd069659e155cb3e8b4bcea63180b71c99",
     "modules/read-asura.mjs": "c5028cfb30f12f818f0e2dc2acc104f9205d01b5e7d23c133eaa30e0eafb46ad",
@@ -888,7 +888,7 @@
     "modules/vidsrc.mjs": "3f0fe46b3387280e77020bf8ace01992376834ad49d645aeeb88e240bfbf4263",
     "modules/wing-crush.wasm": "40c923580779e2a850fc5ab3f0046be565ed717883cf4547ed3a87de2450bdcf",
     "modules/wing.mjs": "f1ffb2a0f52011617b0a67b0d93e35c5cc956334299881d7dcf8875876a99614",
-    "modules/zokoanime.mjs": "9ac255500f0ce731fd1018f7d49b5918bb4e9940309584224db5d0dc48a0812d"
+    "modules/zokoanime.mjs": "c23a32472dd723226eefbc04c88af82bba5e0c945c96cbc306d38ac5d7d6bec4"
   },
   "live": [
     {
