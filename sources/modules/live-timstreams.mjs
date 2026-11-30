@@ -7,7 +7,7 @@
 
 import { verifyLiveHls } from './live-media.mjs';
 
-let UA, dnsFetch, dnsFetchStream, smartFetch, cachedFetch, captureStream, BASE, GENRES;
+let UA, dnsFetch, dnsFetchStream, smartFetch, cachedFetch, captureStream, BASE, GENRES, PLAYER;
 const resolved = new Map();
 const pending = new Map();
 
@@ -15,6 +15,9 @@ export function setup(rt, config) {
   ({ UA, dnsFetch, dnsFetchStream, smartFetch, cachedFetch, captureStream } = rt);
   BASE = config.base;
   GENRES = config.genres || {};
+  // The catalog names the player on a separate host, which some networks can't reach (it fails
+  // TLS there). The site itself loads the same player from its own /stream/<id> path.
+  PLAYER = (config.player ?? `${BASE}/stream`).replace(/\/+$/, "");
   resolved.clear();
   pending.clear();
 }
@@ -66,6 +69,15 @@ export function resolve({ id, option = 0, fresh = false }) {
   return work;
 }
 
+/** The player address the site itself uses: its own origin's /stream/<id>. */
+export function playerUrl(raw) {
+  if (!PLAYER) return raw;
+  try {
+    const slug = new URL(raw, BASE).pathname.split("/").filter(Boolean).pop();
+    return slug ? `${PLAYER}/${slug}` : raw;
+  } catch { return raw; }
+}
+
 async function resolveChannel({ id, option }) {
   const channel = (await catalog()).find((c) => c.url === id);
   const free = (channel?.streams || []).filter((s) => !s.vip);
@@ -77,7 +89,7 @@ async function resolveChannel({ id, option }) {
   let error;
   for (const stream of order) {
     try {
-      const { url, referer } = await captureStream(stream.url, `${BASE}/channel/${id}`);
+      const { url, referer } = await captureStream(playerUrl(stream.url), `${BASE}/channel/${id}`);
       return await verifyLiveHls({ url, referer, type: 'hls', quality: 'HD', option: stream.name }, {
         fetch: smartFetch || dnsFetch, fetchStream: dnsFetchStream, userAgent: UA,
       });
