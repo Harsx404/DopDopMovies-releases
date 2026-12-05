@@ -292,11 +292,14 @@ export function setup(rt) {
 export async function resolve(req) {
   const result = await provider.resolve(req.type, req.cartoonTitle || req.title, req.season, req.episode, req.year);
   if (process.env.DOPDOP_VEGA_DEBUG === '1') console.log('[vega] stream resolved; probing audio');
-  if (await runtime.ffmpegBin()) await Promise.all(result.qualities.map(async q => {
+  // AC3/EAC3/DTS audio is silent in Chromium: remux with ffmpeg, else drop those
+  // streams (and fail when none is left) so a silent file never plays.
+  const canRemux = !!(await runtime.ffmpegBin());
+  const verdicts = await Promise.all(result.qualities.map(async q => {
     const r = await runtime.dnsFetchStream(q.url, { headers: { 'User-Agent': runtime.UA, Range: 'bytes=0-524287' } }).catch(() => null);
-    if (!r) return;
+    if (!r) return 'unknown';
     try {
-      if (r.statusCode >= 400) return;
+      if (r.statusCode >= 400) return 'unknown';
       const chunks = [];
       let size = 0;
       for await (const chunk of r.stream) {
@@ -304,11 +307,15 @@ export async function resolve(req) {
         if (size >= 524288) break;
       }
       const header = Buffer.concat(chunks).toString('latin1');
-      if (/A_(?:AC3|EAC3|TRUEHD|DTS|MLP|PCM)|ac-3|ec-3|ac-4|dts[cehlx]|mlpa/i.test(header)) {
-        q.url = `/api/remux?url=${encodeURIComponent(q.url)}`;
-        q.type = 'hls';
-      }
-    } finally { r.stream.destroy(); }
+      return /A_(?:AC3|EAC3|TRUEHD|DTS|MLP|PCM)|ac-3|ec-3|ac-4|dts[cehlx]|mlpa/i.test(header) ? 'bad' : 'ok';
+    } catch { return 'unknown'; } finally { r.stream.destroy(); }
   }));
+  if (canRemux) {
+    verdicts.forEach((v, i) => { if (v === 'bad') { const q = result.qualities[i]; q.url = `/api/remux?url=${encodeURIComponent(q.url)}`; q.type = 'hls'; } });
+  } else {
+    const playable = result.qualities.filter((q, i) => verdicts[i] !== 'bad');
+    if (!playable.length) throw new Error("VegaMovies: this release's audio (AC3/DTS) can't play here — try another server");
+    result.qualities = playable;
+  }
   return result;
 }

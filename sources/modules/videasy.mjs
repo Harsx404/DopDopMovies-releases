@@ -208,9 +208,12 @@ function metaFor(base, type, tmdbId) {
   const key = `${base.db}|${type}|${tmdbId}`;
   const hit = metas.get(key);
   if (hit && Date.now() - hit.at < META_TTL_MS) return hit.meta;
-  const meta = dnsFetch(`${base.db}/3/${type}/${tmdbId}?api_key=test`, {
+  const get = (path) => dnsFetch(`${base.db}/3/${type}/${tmdbId}${path}?api_key=test`, {
     headers: { "User-Agent": UA, Referer: base.referer }, signal: AbortSignal.timeout(8000),
   }).then(async (r) => (r.ok ? JSON.parse(await r.text()) : null));
+  // TV details carry no imdb_id; some cities (Austin) refuse a request without one.
+  const meta = Promise.all([get(""), type === "tv" ? get("/external_ids").catch(() => null) : null])
+    .then(([m, ext]) => (m && ext?.imdb_id && !m.imdb_id ? { ...m, imdb_id: ext.imdb_id } : m));
   metas.set(key, { at: Date.now(), meta });
   meta.then((m) => { if (!m) metas.delete(key); }, () => metas.delete(key));
   if (metas.size > 300) metas.delete(metas.keys().next().value);

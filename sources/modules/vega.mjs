@@ -113,6 +113,20 @@ async function probeAudioSupport(streamUrl) {
   } catch { return "unknown"; }
 }
 
+// AC3/EAC3/DTS/TrueHD audio is silent in Chromium. With ffmpeg the file is remuxed
+// to AAC; without it, a silent stream must not win: keep only streams whose audio
+// plays, and when every stream is unplayable fail so the player moves on.
+async function fixAudio(qualities, name) {
+  const verdicts = await Promise.all(qualities.map((q) => within(probeAudioSupport(q.url), 12000, "unknown")));
+  if (await ffmpegBin()) {
+    verdicts.forEach((v, i) => { if (v === "bad") { qualities[i].url = `/api/remux?url=${encodeURIComponent(qualities[i].url)}`; qualities[i].type = "hls"; } });
+    return qualities;
+  }
+  const playable = qualities.filter((q, i) => verdicts[i] !== "bad");
+  if (!playable.length) throw new Error(`${name}: this release's audio (AC3/DTS) can't play here — try another server`);
+  return playable;
+}
+
 async function vegaText(url, base) {
   const r = await dnsFetch(url, {
     headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml,*/*;q=0.8", Referer: `${base}/` },
@@ -361,7 +375,12 @@ async function hubcloudSearchRecoverFile(url) {
     const r = await dnsFetch(api, { headers: { "User-Agent": UA, Accept: "application/json", Referer: url } });
     if (!r.ok) return null;
     const data = await r.json().catch(() => null);
-    const hit = data?.hits?.[0];
+    // Only a file whose name carries the title: hits can be unrelated files.
+    const words = cartoonNorm(decoded.replace(/^download\s+/i, "")).split(" ").filter((w) => w.length > 2 && !/^(19|20)\d\d$|^\d+p$/.test(w));
+    const hit = (data?.hits || []).find((h) => {
+      const name = cartoonNorm(h.file_name || "");
+      return words.length && words.slice(0, 3).every((w) => name.includes(w));
+    });
     if (!hit?.url) return null;
     return hit.url;
   } catch { return null; }
@@ -482,25 +501,8 @@ async function resolveVegaLike({ base, name, searchBases }, type, title, season,
   qualities.splice(0, qualities.length, ...checked.filter(Boolean));
   if (!qualities.length) throw new Error(`${name}: download servers returned no playable video`);
 
-  // These packs are usually MKV with AC3/EAC3 audio Chromium can't decode —
-  // silent video. Probe each stream's header; when the audio is unsupported
-  // and ffmpeg is available, route the file through the local remux endpoint
-  // (AAC audio over an fMP4 HLS playlist) instead of the raw URL.
-  const canRemux = !!(await ffmpegBin());
-  if (canRemux) {
-    await Promise.all(qualities.map(async (q) => {
-      const verdict = await Promise.race([
-        probeAudioSupport(q.url),
-        new Promise((r) => setTimeout(() => r("unknown"), 12000)),
-      ]);
-      if (verdict === "bad") {
-        q.url = `/api/remux?url=${encodeURIComponent(q.url)}`;
-        q.type = "hls";
-      }
-    }));
-  }
-
-  return { cdn: new URL(postBase).hostname.replace(/^www\.|^new\d+\./, ""), verified: true, qualities };
+  const playable = await fixAudio(qualities, name);
+  return { cdn: new URL(postBase).hostname.replace(/^www\.|^new\d+\./, ""), verified: true, qualities: playable };
 }
 
 // params.search: the site's mirrors, tried in order. api "html" = the DLE
@@ -649,14 +651,8 @@ async function resolve4khdhub(params, req) {
   }
   if (!qualities.length) throw new Error(`${name}: download servers returned no playable video`);
 
-  // BluRay audio is usually DTS/TrueHD/AC3 — remux to AAC when ffmpeg exists.
-  if (await ffmpegBin()) {
-    await Promise.all(qualities.map(async (q) => {
-      const verdict = await within(probeAudioSupport(q.url), 12000, "unknown");
-      if (verdict === "bad") { q.url = `/api/remux?url=${encodeURIComponent(q.url)}`; q.type = "hls"; }
-    }));
-  }
-  return { cdn: new URL(base).hostname, verified: true, qualities, page: page.url };
+  const playable = await fixAudio(qualities, name);
+  return { cdn: new URL(base).hostname, verified: true, qualities: playable, page: page.url };
 }
 
 export async function resolve(req, { params }) {

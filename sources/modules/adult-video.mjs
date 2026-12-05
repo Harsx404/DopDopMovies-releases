@@ -50,7 +50,7 @@ export async function superpornGetStream(slug) {
 const HDSEX_BASE = "https://hdsex.org";
 
 export async function hdsexSearch(q) {
-  const html = await curlFetch(`${HDSEX_BASE}/search/${encodeURIComponent(q)}`, {
+  const html = await curlFetch(`${HDSEX_BASE}/search/${encodeURIComponent(q)}/n0`, {
     Accept: "text/html",
     "Accept-Language": "en-US,en;q=0.9",
   });

@@ -54,11 +54,14 @@ export function parseStreamFreeEmbed(html, embedUrl) {
 }
 
 export function streamFreeManifestUrl(origin, streamKey, quality, suffix, route, token) {
-  if (!token?._t || token._e == null || !token._n) throw new Error(`StreamFree: no signed token for ${quality}`);
+  if (!token?._t || token._e == null) throw new Error(`StreamFree: no signed token for ${quality}`);
   const server = route.server_name || 'origin';
   const path = server === 'externalcdn' ? 'live-externalcdn' : server === 'origin' ? 'live' : 'live-cdn';
-  return `${origin}/${path}/${encodeURIComponent(streamKey + quality + suffix)}/index.m3u8?` +
-    new URLSearchParams({ _t: token._t, _e: String(token._e), _n: token._n });
+  // Current player signs with _t/_ta/_e/_s/_sa (older deployments: _t/_e/_n), in the player's order.
+  const params = token._n != null && token._s == null
+    ? { _t: token._t, _e: String(token._e), _n: token._n }
+    : { _t: token._t, _ta: token._ta || '', _e: String(token._e), _s: token._s || '', _sa: token._sa || '' };
+  return `${origin}/${path}/${encodeURIComponent(streamKey + quality + suffix)}/index.m3u8?` + new URLSearchParams(params);
 }
 
 function liveQualities(status, source) {
@@ -99,7 +102,7 @@ export function createStreamFreeResolver({ fetch, base }) {
     if (!quality || !qualities.includes(quality)) throw new Error('StreamFree: this quality is not currently live');
     if (route.is_external && route.external_url)
       return verify({ url: route.external_url, quality, source, referer, isExternal: true });
-    const url = streamFreeManifestUrl(origin, meta.streamKey, quality, meta.suffix, route, meta.tokens[quality]);
+    const url = streamFreeManifestUrl(origin, meta.streamKey, quality, meta.suffix, route, meta.tokens[meta.streamKey + quality + meta.suffix] || meta.tokens[quality]);
     return verify({ url, quality, source, referer });
   }
 
