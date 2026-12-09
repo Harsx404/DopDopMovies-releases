@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.9.1",
+  "version": "2026.12.9.6",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
@@ -429,6 +429,14 @@
           "https://kisskh.co"
         ]
       }
+    },
+    "adult-feed": {
+      "file": "modules/adult-feed.mjs",
+      "version": "1.0.0",
+      "config": {
+        "eporner": "https://www.eporner.com",
+        "watchhentai": "https://watchhentai.net"
+      }
     }
   },
   "sources": [
@@ -847,6 +855,7 @@
     }
   ],
   "files": {
+    "modules/adult-feed.mjs": "78ec8f3089a8a14a8f8f3efe02b096f8517efea156f7804c3dd786a54fac2dcc",
     "modules/adult-nhentai.mjs": "629a422ecb1c027954db1ff6db7d9c93ba44f352455de9916aec01eaa3e4a11d",
     "modules/adult-video.mjs": "f2803990ef00ea766282c22ab23492c67fe3e7931e8426ce8769d565cf78d836",
     "modules/animeparadise.mjs": "5c2a2cc89804ff15fc20853f4fa5b5ef0c14fb30ed6953fc6c8ec7fdec195170",
@@ -1131,6 +1140,14 @@
   ],
   "adult": [
     {
+      "id": "adult-eporner",
+      "provider": "eporner",
+      "label": "Eporner",
+      "note": "Big tagged tube · HD MP4 · powers recommendations",
+      "search": "/adult/ep/search",
+      "module": "adult-feed"
+    },
+    {
       "id": "adult-hdsex",
       "provider": "hdsex",
       "label": "HDSex",
@@ -1177,6 +1194,14 @@
       "note": "Hentai series · episodes",
       "search": "/hh-search",
       "module": "adult-video"
+    },
+    {
+      "id": "adult-watchhentai",
+      "provider": "watchhentai",
+      "label": "WatchHentai",
+      "note": "Hentai series · genres · MP4 episodes",
+      "search": "/adult/wh/browse",
+      "module": "adult-feed"
     },
     {
       "id": "adult-leakgallery",
