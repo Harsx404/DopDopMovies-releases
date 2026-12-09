@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.9.6",
+  "version": "2026.12.9.7",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
@@ -432,7 +432,7 @@
     },
     "adult-feed": {
       "file": "modules/adult-feed.mjs",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "config": {
         "eporner": "https://www.eporner.com",
         "watchhentai": "https://watchhentai.net"
@@ -855,7 +855,7 @@
     }
   ],
   "files": {
-    "modules/adult-feed.mjs": "78ec8f3089a8a14a8f8f3efe02b096f8517efea156f7804c3dd786a54fac2dcc",
+    "modules/adult-feed.mjs": "19c77682c16d00afed07e0bb809f787d3e6f20121fd372e049540f9ccb4c4b12",
     "modules/adult-nhentai.mjs": "629a422ecb1c027954db1ff6db7d9c93ba44f352455de9916aec01eaa3e4a11d",
     "modules/adult-video.mjs": "f2803990ef00ea766282c22ab23492c67fe3e7931e8426ce8769d565cf78d836",
     "modules/animeparadise.mjs": "5c2a2cc89804ff15fc20853f4fa5b5ef0c14fb30ed6953fc6c8ec7fdec195170",

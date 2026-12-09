@@ -6,6 +6,9 @@
 // and pipes media through /adult-media, which only opens hosts listed in
 // mediaHosts below.
 
+import https from "node:https";
+import zlib from "node:zlib";
+
 let UA, dnsFetch, cachedFetch;
 let EP_BASE = "https://www.eporner.com";
 let WH_BASE = "https://watchhentai.net";
@@ -27,12 +30,58 @@ const media = (url) => `/adult-media?url=${encodeURIComponent(url)}`;
 const cache = (key, ttl, fn) => (cachedFetch ? cachedFetch(key, ttl, fn) : fn());
 
 async function text(url, referer) {
-  const r = await dnsFetch(url, {
-    headers: { "User-Agent": UA, Accept: "text/html,application/json", "Accept-Language": "en-US,en;q=0.9", ...(referer ? { Referer: referer } : {}) },
-    signal: AbortSignal.timeout(20000),
+  const headers = { "User-Agent": UA, Accept: "text/html,application/json", "Accept-Language": "en-US,en;q=0.9", ...(referer ? { Referer: referer } : {}) };
+  // Hosts seen resetting the TLS handshake go straight to the no-SNI path.
+  if (resetHosts.has(new URL(url).hostname)) return noSniText(url, headers);
+  try {
+    const r = await dnsFetch(url, { headers, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { http: true });
+    return await r.text();
+  } catch (e) {
+    if (e.http) throw e;
+    // Some ISPs block by the TLS server name (connection reset), not DNS.
+    const host = new URL(url).hostname;
+    const body = await noSniText(url, headers).catch(() => { throw e; });
+    resetHosts.add(host);
+    return body;
+  }
+}
+
+const resetHosts = new Set();
+const ipCache = new Map();
+
+async function dohIp(host) {
+  if (ipCache.has(host)) return ipCache.get(host);
+  const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${host}&type=A`, { headers: { accept: "application/dns-json" }, signal: AbortSignal.timeout(8000) });
+  const ip = (await r.json()).Answer?.find((a) => a.type === 1)?.data;
+  if (!ip) throw new Error(`no address for ${host}`);
+  ipCache.set(host, ip);
+  return ip;
+}
+
+/** GET straight to the host's IP with no SNI in the TLS hello; follows redirects. */
+async function noSniText(url, headers, hops = 0) {
+  const u = new URL(url);
+  const ip = await dohIp(u.hostname);
+  const res = await new Promise((resolve, reject) => {
+    const req = https.request({
+      host: ip, port: 443, path: u.pathname + u.search, method: "GET", servername: "", rejectUnauthorized: false,
+      headers: { ...headers, Host: u.hostname, "Accept-Encoding": "gzip" }, timeout: 20000,
+    }, resolve);
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", reject);
+    req.end();
   });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.text();
+  if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && hops < 4) {
+    res.resume();
+    return noSniText(new URL(res.headers.location, url).toString(), headers, hops + 1);
+  }
+  const chunks = [];
+  for await (const c of res) chunks.push(c);
+  let buf = Buffer.concat(chunks);
+  if (res.headers["content-encoding"] === "gzip") buf = zlib.gunzipSync(buf);
+  if (res.statusCode >= 400) throw new Error(`HTTP ${res.statusCode}`);
+  return buf.toString("utf8");
 }
 
 const decode = (s = "") => s.replace(/&#8230;/g, "…").replace(/&#0?39;|&#8217;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#8211;/g, "–").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
