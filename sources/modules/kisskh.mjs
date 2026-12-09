@@ -15,7 +15,7 @@ let UA, dnsFetch, cachedFetch, BASES, APP;
 
 export function setup(rt, config) {
   ({ UA, dnsFetch, cachedFetch } = rt);
-  BASES = (config.bases?.length ? config.bases : ["https://kisskh.ovh", "https://kisskh.co"]).map((b) => b.replace(/\/+$/, ""));
+  BASES = (config.bases?.length ? config.bases : ["https://kisskh.do", "https://kisskh.ovh", "https://kisskh.co"]).map((b) => b.replace(/\/+$/, ""));
   // Values the site's player sends; a site update can change them without a new module.
   APP = {
     ver: config.appVer || "2.8.10",

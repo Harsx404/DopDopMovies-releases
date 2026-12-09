@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.5.1",
+  "version": "2026.12.9.1",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
@@ -67,11 +67,15 @@
     },
     "vidsrc": {
       "file": "modules/vidsrc.mjs",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "config": {
-        "api": "https://vsembed.ru",
+        "api": "https://vsembed.su",
         "apiReferer": "https://vidsrc.to/",
-        "playerReferer": "https://vsembed.ru/"
+        "playerReferer": "https://vsembed.su/",
+        "apis": [
+          "https://vsembed.su",
+          "https://vsembed.ru"
+        ]
       }
     },
     "wing": {
@@ -396,7 +400,7 @@
     },
     "adult-video": {
       "file": "modules/adult-video.mjs",
-      "version": "1.0.1"
+      "version": "1.0.2"
     },
     "files-modpro": {
       "file": "modules/files-modpro.mjs",
@@ -417,9 +421,10 @@
     },
     "kisskh": {
       "file": "modules/kisskh.mjs",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "config": {
         "bases": [
+          "https://kisskh.do",
           "https://kisskh.ovh",
           "https://kisskh.co"
         ]
@@ -843,7 +848,7 @@
   ],
   "files": {
     "modules/adult-nhentai.mjs": "629a422ecb1c027954db1ff6db7d9c93ba44f352455de9916aec01eaa3e4a11d",
-    "modules/adult-video.mjs": "ca2acc9ca579e95d4ae0d7c84ccb33dc6a5a26387bd44f6cc5ed4bdb8884a94c",
+    "modules/adult-video.mjs": "f2803990ef00ea766282c22ab23492c67fe3e7931e8426ce8769d565cf78d836",
     "modules/animeparadise.mjs": "5c2a2cc89804ff15fc20853f4fa5b5ef0c14fb30ed6953fc6c8ec7fdec195170",
     "modules/audio-jiosaavn.mjs": "1f38be6ecb1cea08a5b4800a222079f1d85b71c50eda664d6085294a0fd15991",
     "modules/audio-radio.mjs": "fa5bd058b22fffb290b7ce9d0ab259e1a72d98443c8ba0e782bbb347e151df3c",
@@ -862,7 +867,7 @@
     "modules/kaa.mjs": "d945db3e2c337a36bb2e9e4a9a29f80b900e6030f4cee502ab3729bd917dd1cc",
     "modules/katdrama.mjs": "0bfde56bcfaccadca298a930129bdde1a449a565153d26ea7a3b2ec1a55f3792",
     "modules/kissasian.mjs": "952cd035e9ea96114862159b83c3f38044c959d7f1dfe9436beba053315b9d3d",
-    "modules/kisskh.mjs": "b345bd887faa286f768ac08e1210e23ce6fa2ec5f2ca8d819417e5c96883dea1",
+    "modules/kisskh.mjs": "246e66f1993a36767f06a3bb55045c23eb893e1eceded6f6409b0ebd72d35d42",
     "modules/live-media.mjs": "3dfe3c09e0d7ebc10ecf36e458c4b9acd4eba7afd1e52b3cebbdb54d93d39cf3",
     "modules/live-pluto.mjs": "49129797e153443b9b84ccaf8e574cf8cd1ef8329998e37a63801c53ae13de04",
     "modules/live-scores.mjs": "b0b3c75ab7fb0b53f28e42596b196812a66be7a74e24758d1142df078185f230",
@@ -885,7 +890,7 @@
     "modules/vega.mjs": "4240f3dde5e5053d293044e1015fdb2b0cfd354fc1bc9ec6f20039a6f3e42e91",
     "modules/vidcore.mjs": "c5aed40afa2f6c14123ea19a824be0232c09b4cd5171d694438abbc273698a8b",
     "modules/videasy.mjs": "f7635e3cc8331978b66f64d03ddf8db5b6c545821f4ef58a8469a972e4fcab52",
-    "modules/vidsrc.mjs": "3f0fe46b3387280e77020bf8ace01992376834ad49d645aeeb88e240bfbf4263",
+    "modules/vidsrc.mjs": "883dd86536d60aa186dbb04b78fb14e55d7cef3ae0f388973ad45bb5eec8659d",
     "modules/wing-crush.wasm": "40c923580779e2a850fc5ab3f0046be565ed717883cf4547ed3a87de2450bdcf",
     "modules/wing.mjs": "f1ffb2a0f52011617b0a67b0d93e35c5cc956334299881d7dcf8875876a99614",
     "modules/zokoanime.mjs": "c23a32472dd723226eefbc04c88af82bba5e0c945c96cbc306d38ac5d7d6bec4"

@@ -50,19 +50,28 @@ export async function superpornGetStream(slug) {
 const HDSEX_BASE = "https://hdsex.org";
 
 export async function hdsexSearch(q) {
-  const html = await curlFetch(`${HDSEX_BASE}/search/${encodeURIComponent(q)}/n0`, {
-    Accept: "text/html",
-    "Accept-Language": "en-US,en;q=0.9",
-  });
-  // Extract video cards: href="/video/{id}" title="..." ... data-poster="..." data-preview="..." data-id="..."
-  const cards = [...html.matchAll(/href="\/video\/(\d+)"[^>]*\s+title\s*=\s*"([^"]*)"[^>]*\s+class="video__preview"[^>]*\s+data-poster="([^"]*)"[^>]*\s+data-preview="([^"]*)"[^>]*\s+data-id="(\d+)"/g)];
-  const results = cards.map(c => ({
-    id: c[1],
-    title: c[2].trim(),
-    poster: c[3],
-    preview: c[4],
-  }));
-  return { videos: results };
+  // The site's own /search/ pages answer 404 for every query now; its category
+  // and tag pages still list videos, so fall back to those (whole query, then
+  // each word) when search comes back empty.
+  const term = String(q || "").trim().toLowerCase();
+  const words = term.split(/\s+/).filter((w) => w.length > 2 && w !== term);
+  const paths = [
+    `/search/${encodeURIComponent(term)}/n0`,
+    `/categories/${encodeURIComponent(term)}`,
+    `/tag/${encodeURIComponent(term.replace(/\s+/g, "-"))}`,
+    ...words.flatMap((w) => [`/categories/${encodeURIComponent(w)}`, `/tag/${encodeURIComponent(w)}`]),
+  ];
+  for (const p of paths) {
+    const html = await curlFetch(`${HDSEX_BASE}${p}`, {
+      Accept: "text/html",
+      "Accept-Language": "en-US,en;q=0.9",
+    }).catch(() => "");
+    // Extract video cards: href="/video/{id}" title="..." ... data-poster="..." data-preview="..." data-id="..."
+    const cards = [...html.matchAll(/href="\/video\/(\d+)"[^>]*\s+title\s*=\s*"([^"]*)"[^>]*\s+class="video__preview"[^>]*\s+data-poster="([^"]*)"[^>]*\s+data-preview="([^"]*)"[^>]*\s+data-id="(\d+)"/g)];
+    if (!cards.length) continue;
+    return { videos: cards.map(c => ({ id: c[1], title: c[2].trim(), poster: c[3], preview: c[4] })) };
+  }
+  return { videos: [] };
 }
 
 export async function hdsexGetStream(videoId) {
