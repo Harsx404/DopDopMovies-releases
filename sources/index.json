@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.12.6",
+  "version": "2026.12.12.7",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
@@ -451,6 +451,32 @@
       "config": {
         "base": "https://vidfast.vc"
       }
+    },
+    "vidnest": {
+      "file": "modules/vidnest.mjs",
+      "version": "1.0.0",
+      "config": {
+        "pro": {
+          "base": "https://vidnest.pro",
+          "key": "79f8dd4e6917a0b9de2574f99db9d06ccbc18d2b7dc1bf1f3ca91c056987b4cf",
+          "playerKey": "3a67e8866ae1d2bb9e81fe7f73315a56eb3bdf5e3e755c7554c8be6910aa6b13",
+          "servers": [
+            "j5wq",
+            "vidly",
+            "q7mv"
+          ]
+        },
+        "fun": {
+          "site": "https://vidnest.fun",
+          "api": "https://promox.vidnest.fun",
+          "secret": "K3p8vQ2mX9rL5wZ0fN7bG1sH4tJ6dC9_y8S3wM1nQ5pL2",
+          "servers": [
+            "flixhq",
+            "rogflix",
+            "ophim"
+          ]
+        }
+      }
     }
   },
   "sources": [
@@ -501,44 +527,56 @@
       "dualAudio": true
     },
     {
-      "id": "vidzen-polaris",
-      "label": "VidZen Polaris",
+      "id": "vidnest-raven",
+      "label": "VidNest Raven",
       "kind": "hls",
-      "note": "Up to 4K · subtitles",
+      "note": "1080p · subtitles",
       "subtitles": true,
-      "module": "videasy",
+      "module": "vidnest",
       "params": {
-        "only": "vidzen",
-        "server": "polaris"
+        "site": "pro",
+        "servers": [
+          "j5wq",
+          "vidly",
+          "q7mv"
+        ]
       },
       "resolveTimeoutMs": 30000
     },
     {
-      "id": "vidzen-ceres",
-      "label": "VidZen Ceres",
+      "id": "vidnest-beta",
+      "label": "VidNest Beta",
       "kind": "hls",
-      "note": "1080p · subtitles",
+      "note": "Up to 4K",
       "subtitles": true,
-      "module": "videasy",
+      "module": "vidnest",
       "params": {
-        "only": "vidzen",
-        "server": "ceres"
+        "site": "fun",
+        "servers": [
+          "flixhq",
+          "rogflix",
+          "ophim"
+        ]
       },
       "resolveTimeoutMs": 30000
     },
     {
-      "id": "vidzen-mars",
-      "label": "VidZen Mars",
+      "id": "vidnest-nova",
+      "label": "VidNest Nova",
       "kind": "hls",
-      "note": "1080p · subtitles",
+      "note": "1080p films · subtitles",
       "subtitles": true,
-      "module": "videasy",
+      "module": "vidnest",
       "params": {
-        "only": "vidzen",
-        "server": "mars"
+        "site": "pro",
+        "servers": [
+          "vidly",
+          "q7mv",
+          "j5wq"
+        ]
       },
       "resolveTimeoutMs": 30000,
-      "fallback": "vidzen-ceres"
+      "fallback": "vidnest-beta"
     },
     {
       "id": "4khdhub",
@@ -885,7 +923,7 @@
       "subtitles": true,
       "scope": "kdrama",
       "module": "katdrama",
-      "fallback": "vidzen-polaris"
+      "fallback": "vidnest-raven"
     },
     {
       "id": "kisskh",
@@ -945,6 +983,7 @@
     "modules/vidcore.mjs": "c5aed40afa2f6c14123ea19a824be0232c09b4cd5171d694438abbc273698a8b",
     "modules/videasy.mjs": "f7635e3cc8331978b66f64d03ddf8db5b6c545821f4ef58a8469a972e4fcab52",
     "modules/vidfast.mjs": "17ad8f30ca47134471b8cec342fc2363091bc17f1a99b31cdda559dfd640f21f",
+    "modules/vidnest.mjs": "d2655c128fedb1e268c4ba316e61989094dcb79eec0844331eb16fc18aa6fc7b",
     "modules/vidsrc.mjs": "883dd86536d60aa186dbb04b78fb14e55d7cef3ae0f388973ad45bb5eec8659d",
     "modules/wing-crush.wasm": "40c923580779e2a850fc5ab3f0046be565ed717883cf4547ed3a87de2450bdcf",
     "modules/wing.mjs": "f1ffb2a0f52011617b0a67b0d93e35c5cc956334299881d7dcf8875876a99614",
