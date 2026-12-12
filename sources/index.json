@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.12.2",
+  "version": "2026.12.12.4",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
@@ -613,29 +613,29 @@
       "fallback": "vidcore-cineplay"
     },
     {
-      "id": "cno",
-      "label": "Sapporo",
-      "kind": "hls",
-      "note": "Up to 4K · Hindi & Indian shows · subtitles",
-      "subtitles": true,
-      "module": "cno",
-      "resolveTimeoutMs": 60000
-    },
-    {
-      "id": "vidfast",
-      "label": "Nara",
-      "kind": "hls",
-      "note": "Indian web series & new releases · desktop app",
-      "module": "vidfast",
-      "resolveTimeoutMs": 60000
-    },
-    {
       "id": "nepu",
       "label": "Yokohama",
       "kind": "hls",
       "note": "movies & shows · needs app",
       "resolveTimeoutMs": 60000,
       "module": "nepu"
+    },
+    {
+      "id": "cno",
+      "label": "Sapporo",
+      "kind": "hls",
+      "note": "Up to 4K on popular Hollywood shows · subtitles",
+      "subtitles": true,
+      "module": "cno",
+      "resolveTimeoutMs": 60000
+    },
+    {
+      "id": "vidfast",
+      "label": "Kochi",
+      "kind": "hls",
+      "note": "Almost every film & series · desktop app",
+      "module": "vidfast",
+      "resolveTimeoutMs": 60000
     },
     {
       "id": "piratexplay",
