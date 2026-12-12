@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.12.4",
+  "version": "2026.12.12.5",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
@@ -456,7 +456,7 @@
   "sources": [
     {
       "id": "videasy-miami",
-      "label": "Miami",
+      "label": "Videasy Miami",
       "kind": "hls",
       "note": "Up to 4K · subtitles",
       "subtitles": true,
@@ -465,7 +465,7 @@
     },
     {
       "id": "videasy-boise",
-      "label": "Boise",
+      "label": "Videasy Boise",
       "kind": "hls",
       "note": "Up to 4K · subtitles",
       "subtitles": true,
@@ -474,7 +474,7 @@
     },
     {
       "id": "videasy-chicago",
-      "label": "Chicago",
+      "label": "Videasy Chicago",
       "kind": "hls",
       "note": "1080p · subtitles",
       "subtitles": true,
@@ -483,7 +483,7 @@
     },
     {
       "id": "videasy-phoenix",
-      "label": "Phoenix",
+      "label": "Videasy Phoenix",
       "kind": "hls",
       "note": "1080p · subtitles",
       "subtitles": true,
@@ -492,7 +492,7 @@
     },
     {
       "id": "videasy-austin",
-      "label": "Austin",
+      "label": "Videasy Austin",
       "kind": "hls",
       "note": "1080p · Hindi + English audio",
       "subtitles": true,
@@ -502,7 +502,7 @@
     },
     {
       "id": "vidzen-polaris",
-      "label": "Polaris",
+      "label": "VidZen Polaris",
       "kind": "hls",
       "note": "Up to 4K · subtitles",
       "subtitles": true,
@@ -515,7 +515,7 @@
     },
     {
       "id": "vidzen-ceres",
-      "label": "Ceres",
+      "label": "VidZen Ceres",
       "kind": "hls",
       "note": "1080p · subtitles",
       "subtitles": true,
@@ -528,7 +528,7 @@
     },
     {
       "id": "vidzen-mars",
-      "label": "Mars",
+      "label": "VidZen Mars",
       "kind": "hls",
       "note": "1080p · subtitles",
       "subtitles": true,
@@ -542,7 +542,7 @@
     },
     {
       "id": "4khdhub",
-      "label": "Kawagoe",
+      "label": "4KHDHub",
       "kind": "hls",
       "note": "4K BluRay · direct files · movies",
       "resolveTimeoutMs": 90000,
@@ -558,7 +558,7 @@
     },
     {
       "id": "vidcore-movy",
-      "label": "Osaka",
+      "label": "VidCore Movy",
       "kind": "hls",
       "note": "4K · fast",
       "module": "vidcore",
@@ -569,7 +569,7 @@
     },
     {
       "id": "vidcore-cineplay",
-      "label": "Nara",
+      "label": "VidCore Cineplay",
       "kind": "hls",
       "note": "1080p",
       "module": "vidcore",
@@ -580,7 +580,7 @@
     },
     {
       "id": "videasy-vyse",
-      "label": "Fukuoka",
+      "label": "Videasy Vyse",
       "kind": "hls",
       "note": "Hindi + English audio",
       "subtitles": true,
@@ -593,7 +593,7 @@
     },
     {
       "id": "vidcore-nova",
-      "label": "Kobe",
+      "label": "VidCore Nova",
       "kind": "hls",
       "note": "1080p · alt CDN",
       "module": "vidcore",
@@ -605,7 +605,7 @@
     },
     {
       "id": "wing",
-      "label": "Nagoya",
+      "label": "Wing (Cinejoy)",
       "kind": "hls",
       "note": "1080p · multi-server",
       "module": "wing",
@@ -614,7 +614,7 @@
     },
     {
       "id": "nepu",
-      "label": "Yokohama",
+      "label": "Nepu",
       "kind": "hls",
       "note": "movies & shows · needs app",
       "resolveTimeoutMs": 60000,
@@ -622,7 +622,7 @@
     },
     {
       "id": "cno",
-      "label": "Sapporo",
+      "label": "Cno.to",
       "kind": "hls",
       "note": "Up to 4K on popular Hollywood shows · subtitles",
       "subtitles": true,
@@ -631,7 +631,7 @@
     },
     {
       "id": "vidfast",
-      "label": "Kochi",
+      "label": "VidFast",
       "kind": "hls",
       "note": "Almost every film & series · desktop app",
       "module": "vidfast",
@@ -639,7 +639,7 @@
     },
     {
       "id": "piratexplay",
-      "label": "Hakone",
+      "label": "PirateXPlay",
       "kind": "hls",
       "note": "Hindi, Tamil, Telugu · desktop app",
       "dualAudio": true,
@@ -649,7 +649,7 @@
     },
     {
       "id": "supercartoons",
-      "label": "Nikko",
+      "label": "SuperCartoons",
       "kind": "hls",
       "note": "classic cartoons",
       "types": [
@@ -664,7 +664,7 @@
     },
     {
       "id": "toonjet",
-      "label": "Kamakura",
+      "label": "ToonJet",
       "kind": "hls",
       "note": "classic cartoons",
       "types": [
@@ -679,7 +679,7 @@
     },
     {
       "id": "archive-cartoons",
-      "label": "Kanazawa",
+      "label": "Internet Archive",
       "kind": "hls",
       "note": "public-domain cartoons",
       "types": [
@@ -693,7 +693,7 @@
     },
     {
       "id": "megaplay",
-      "label": "Kagoshima",
+      "label": "MegaPlay",
       "kind": "hls",
       "note": "anime · sub & dub · 1080p · older shows",
       "subtitles": true,
@@ -703,7 +703,7 @@
     },
     {
       "id": "kaa",
-      "label": "Tokyo",
+      "label": "KickAssAnime",
       "kind": "hls",
       "note": "sub & dub · subtitles",
       "subtitles": true,
@@ -712,7 +712,7 @@
     },
     {
       "id": "hianime",
-      "label": "Takayama",
+      "label": "HiAnime",
       "kind": "hls",
       "note": "anime · sub & dub · 1080p",
       "subtitles": true,
@@ -721,7 +721,7 @@
     },
     {
       "id": "zokoanime",
-      "label": "Hiroshima",
+      "label": "ZokoAnime",
       "kind": "hls",
       "note": "anime · sub & dub · fast",
       "subtitles": true,
@@ -730,7 +730,7 @@
     },
     {
       "id": "animeparadise",
-      "label": "Nagasaki",
+      "label": "AnimeParadise",
       "kind": "hls",
       "note": "anime · multi-quality",
       "subtitles": true,
@@ -740,7 +740,7 @@
     },
     {
       "id": "vega",
-      "label": "Sendai",
+      "label": "VegaMovies",
       "kind": "hls",
       "note": "Hindi · dual audio · direct links",
       "dualAudio": true,
@@ -761,7 +761,7 @@
     },
     {
       "id": "vega-mirror",
-      "label": "Matsumoto",
+      "label": "VegaMovies Mirror",
       "kind": "hls",
       "note": "Hindi · dual audio · no verification",
       "dualAudio": true,
@@ -785,7 +785,7 @@
     },
     {
       "id": "drive",
-      "label": "Naha",
+      "label": "MoviesDrive",
       "kind": "hls",
       "note": "Hindi · Prime/series coverage",
       "scope": "bollywood",
@@ -804,7 +804,7 @@
     },
     {
       "id": "embed-vidlink",
-      "label": "Otaru",
+      "label": "VidLink",
       "kind": "embed",
       "note": "backup player · resumes where you left off",
       "embed": {
@@ -827,7 +827,7 @@
     },
     {
       "id": "embed-vidrock",
-      "label": "Himeji",
+      "label": "VidRock",
       "kind": "embed",
       "note": "backup player",
       "embed": {
@@ -837,7 +837,7 @@
     },
     {
       "id": "embed-2embed",
-      "label": "Kumamoto",
+      "label": "2Embed",
       "kind": "embed",
       "note": "backup player · multi-server",
       "embed": {
@@ -847,7 +847,7 @@
     },
     {
       "id": "vidsrc",
-      "label": "Karuizawa",
+      "label": "VidSrc",
       "kind": "embed",
       "note": "backup player · may need VPN",
       "needsVpn": true,
@@ -856,7 +856,7 @@
     },
     {
       "id": "kissasian",
-      "label": "Shirakawa",
+      "label": "KissAsian",
       "kind": "hls",
       "note": "Asian drama · subtitles",
       "subtitles": true,
@@ -866,7 +866,7 @@
     },
     {
       "id": "katdrama",
-      "label": "Akita",
+      "label": "KatDrama",
       "kind": "hls",
       "note": "Asian drama · subtitles · finds shows by ID",
       "subtitles": true,
@@ -876,7 +876,7 @@
     },
     {
       "id": "kisskh",
-      "label": "Kyoto",
+      "label": "KissKH",
       "kind": "hls",
       "note": "Asian drama · many subtitle languages",
       "subtitles": true,
