@@ -55,6 +55,15 @@ async function searchSite(id, title, year, season) {
     seen.add(u.pathname);
     posts.push({ url: u.href, label });
   }
+  // Search lists newest seasons first; only a few posts are opened, so the asked
+  // season's own post (or a multi-season pack naming no season) goes to the front.
+  if (season) {
+    const rank = (p) => {
+      const nums = [...norm(p.label).matchAll(/season (\d{1,2})|\bs(\d{1,2})\b/g)].map((m) => Number(m[1] || m[2]));
+      return nums.includes(season) ? 0 : nums.length ? 2 : 1;
+    };
+    posts.sort((a, b) => rank(a) - rank(b));
+  }
   return posts.slice(0, 4);
 }
 

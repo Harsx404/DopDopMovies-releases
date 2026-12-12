@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.9.7",
+  "version": "2026.12.12.2",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
@@ -63,6 +63,13 @@
       "config": {
         "api": "https://vidrack.created.app",
         "referer": "https://vidcore.org/"
+      }
+    },
+    "cno": {
+      "file": "modules/cno.mjs",
+      "version": "1.0.0",
+      "config": {
+        "base": "https://cno.to"
       }
     },
     "vidsrc": {
@@ -404,7 +411,7 @@
     },
     "files-modpro": {
       "file": "modules/files-modpro.mjs",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "config": {
         "sites": {
           "uhdmovies": {
@@ -436,6 +443,13 @@
       "config": {
         "eporner": "https://www.eporner.com",
         "watchhentai": "https://watchhentai.net"
+      }
+    },
+    "vidfast": {
+      "file": "modules/vidfast.mjs",
+      "version": "1.0.0",
+      "config": {
+        "base": "https://vidfast.vc"
       }
     }
   },
@@ -597,6 +611,23 @@
       "module": "wing",
       "resolveTimeoutMs": 90000,
       "fallback": "vidcore-cineplay"
+    },
+    {
+      "id": "cno",
+      "label": "Sapporo",
+      "kind": "hls",
+      "note": "Up to 4K · Hindi & Indian shows · subtitles",
+      "subtitles": true,
+      "module": "cno",
+      "resolveTimeoutMs": 60000
+    },
+    {
+      "id": "vidfast",
+      "label": "Nara",
+      "kind": "hls",
+      "note": "Indian web series & new releases · desktop app",
+      "module": "vidfast",
+      "resolveTimeoutMs": 60000
     },
     {
       "id": "nepu",
@@ -862,8 +893,9 @@
     "modules/audio-jiosaavn.mjs": "1f38be6ecb1cea08a5b4800a222079f1d85b71c50eda664d6085294a0fd15991",
     "modules/audio-radio.mjs": "fa5bd058b22fffb290b7ce9d0ab259e1a72d98443c8ba0e782bbb347e151df3c",
     "modules/cartoons.mjs": "9f2111a190d03281a20762afe50355dc80d3ca0a01926bda057ddbf69f6ee74f",
+    "modules/cno.mjs": "5f03f151a390a52486a3aa483930279726bace61cb054f41ee7e106c70221119",
     "modules/dramafren.mjs": "72c069fe6fc5bd98566117a701a7976bed83023d4db94ae70571e1eaa317330d",
-    "modules/files-modpro.mjs": "2fc87e48d996cb6b7d91c0694f3891d8d2fb2d519f4c6c4c193c36cdbe183551",
+    "modules/files-modpro.mjs": "180c5c75b90a85626f22feec268528b5b1a921311e5d874c2621a272dc86e1b2",
     "modules/games-ankergames.mjs": "6569d699e07208fa38e701df15ba1747887b64d15f123c49c6c5b80f1ba02db1",
     "modules/games-astralgames.mjs": "2522836ae106d40feb5ae607778b68c26dd66f6c97ae79cdd56ca996689c81ee",
     "modules/games-browser.mjs": "179736e7fcc656c1d3fff321daa41cb59db744440630ffd062bd943603526654",
@@ -899,6 +931,7 @@
     "modules/vega.mjs": "4240f3dde5e5053d293044e1015fdb2b0cfd354fc1bc9ec6f20039a6f3e42e91",
     "modules/vidcore.mjs": "c5aed40afa2f6c14123ea19a824be0232c09b4cd5171d694438abbc273698a8b",
     "modules/videasy.mjs": "f7635e3cc8331978b66f64d03ddf8db5b6c545821f4ef58a8469a972e4fcab52",
+    "modules/vidfast.mjs": "17ad8f30ca47134471b8cec342fc2363091bc17f1a99b31cdda559dfd640f21f",
     "modules/vidsrc.mjs": "883dd86536d60aa186dbb04b78fb14e55d7cef3ae0f388973ad45bb5eec8659d",
     "modules/wing-crush.wasm": "40c923580779e2a850fc5ab3f0046be565ed717883cf4547ed3a87de2450bdcf",
     "modules/wing.mjs": "f1ffb2a0f52011617b0a67b0d93e35c5cc956334299881d7dcf8875876a99614",
