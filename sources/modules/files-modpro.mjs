@@ -143,10 +143,11 @@ function uhdEpisodeEntries(html, season, episode) {
 }
 
 /** Files for a film, or for one episode of a series: one row per release on each site. */
-export async function fileSearch({ title, year, season, episode } = {}) {
+export async function fileSearch({ title, year, season, episode, sites } = {}) {
   if (!title) throw new Error("title required");
   const tv = !!(season && episode);
-  const results = await Promise.allSettled(Object.keys(SITES).map(async (id) => {
+  let ids;
+  const results = await Promise.allSettled((ids = sites?.length ? sites.filter((s) => SITES[s]) : Object.keys(SITES)).map(async (id) => {
     const posts = await searchSite(id, title, year, tv ? season : undefined);
     const files = [];
     for (const p of posts.slice(0, tv ? 3 : 2)) {
@@ -162,7 +163,7 @@ export async function fileSearch({ title, year, season, episode } = {}) {
     return files;
   }));
   const files = results.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
-  const errors = results.map((r, i) => (r.status === "rejected" ? `${SITES[Object.keys(SITES)[i]].label}: ${r.reason?.message}` : null)).filter(Boolean);
+  const errors = results.map((r, i) => (r.status === "rejected" ? `${SITES[ids[i]].label}: ${r.reason?.message}` : null)).filter(Boolean);
   return { files, errors };
 }
 
@@ -268,4 +269,52 @@ export async function driveseedDirect(pageUrl) {
   const direct = (() => { try { return new URL(loc).searchParams.get("url") || loc; } catch { return loc; } })();
   if (!/^https:\/\//.test(direct)) throw new Error("The file host didn't give a link");
   return { url: direct, name, size };
+}
+
+// --- Playback: the same releases as the Download button, streamed ---
+// A source entry with params.site plays that site's files. Google refuses a fresh
+// link now and then (HTTP 400 that clears later), so each release is resolved
+// and checked with a retry, and every quality that answers is offered, best
+// first. MKVs play through /api/remux: it keeps Hindi + English audio tracks
+// and converts AC3/DTS the browser can't decode.
+const Q_RANK = { "1080p": 0, "720p": 1, "2160p": 2, "480p": 3 };
+
+async function answers(url) {
+  // Plain fetch, as ffmpeg (/api/remux) will: Google answers the DoH-pinned path
+  // with HTTP 400 for links that play fine over normal DNS.
+  const r = await fetch(url, { headers: { "User-Agent": UA(), Range: "bytes=0-1023" }, signal: AbortSignal.timeout(15_000) });
+  try { await r.body?.cancel(); } catch {}
+  return r.status === 200 || r.status === 206;
+}
+
+async function playableFile(link) {
+  let last;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const d = await fileResolve(link);
+      if (await answers(d.url)) return d.url;
+      last = new Error("file host refused the link");
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+
+export async function resolve(req, { params = {} } = {}) {
+  const site = params.site;
+  if (!SITES[site]) throw new Error(`files: unknown site ${site}`);
+  const label = SITES[site].label;
+  const tv = req.type === "tv";
+  const found = await fileSearch({ title: req.title, year: req.year, season: tv ? Number(req.season) || 1 : undefined, episode: tv ? Number(req.episode) || 1 : undefined, sites: [site] });
+  if (found.errors.length && !found.files.length) throw new Error(found.errors[0]);
+  // One release per quality (x264 before HEVC: more players decode it), best first.
+  const byQuality = new Map();
+  for (const f of found.files.sort((a, b) => /hevc|x265/i.test(a.name) - /hevc|x265/i.test(b.name))) {
+    if (f.quality && !byQuality.has(f.quality)) byQuality.set(f.quality, f);
+  }
+  const picks = [...byQuality.values()].sort((a, b) => (Q_RANK[a.quality] ?? 9) - (Q_RANK[b.quality] ?? 9)).slice(0, 4);
+  if (!picks.length) throw new Error(`${label}: no match for "${req.title}"`);
+  const urls = await Promise.all(picks.map((f) => playableFile(f.link).catch((e) => { console.log(`  ${label} ${f.quality}: ${e.message}`); return null; })));
+  const qualities = picks.flatMap((f, i) => urls[i] ? [{ quality: `${f.quality} · ${f.size}`.replace(/ · $/, ""), type: "hls", url: `/api/remux?url=${encodeURIComponent(urls[i])}` }] : []);
+  if (!qualities.length) throw new Error(`${label}: download servers returned no playable video`);
+  return { verified: true, cdn: "googleusercontent.com", qualities };
 }

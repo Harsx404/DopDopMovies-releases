@@ -9,6 +9,27 @@ let UA, dnsFetch, dnsFetchStream, ffmpegBin, PIXELDRAIN_API;
 export function setup(rt, config) {
   ({ UA, dnsFetch, dnsFetchStream, ffmpegBin } = rt);
   PIXELDRAIN_API = config.pixeldrain;
+  HUBCLOUD_MIRRORS = config.hubcloudMirrors || HUBCLOUD_MIRRORS;
+  dnsFetch = withHubcloudMirrors(dnsFetch);
+}
+
+// HubCloud rotates domains and some get blocked (hubcloud.ist resets on many
+// networks). Pages are identical on every mirror, so a hubcloud request that
+// cannot connect is retried on the next one.
+let HUBCLOUD_MIRRORS = ["hubcloud.mov", "hubcloud.club", "hubcloud.foo"];
+function withHubcloudMirrors(fetcher) {
+  return async (url, init) => {
+    let u;
+    try { u = new URL(url); } catch { return fetcher(url, init); }
+    if (!/^hubcloud\.[a-z]+$/i.test(u.hostname)) return fetcher(url, init);
+    const hosts = [u.hostname, ...HUBCLOUD_MIRRORS.filter((h) => h !== u.hostname)];
+    let last;
+    for (const host of hosts) {
+      u.hostname = host;
+      try { return await fetcher(u.href, init); } catch (e) { if (init?.signal?.aborted) throw e; last = e; }
+    }
+    throw last;
+  };
 }
 
 // Lowercased words only, camelCase split — the base of title matching.
@@ -251,7 +272,10 @@ function vegaEpisodeLinks(html) {
   const out = [];
   for (let i = 0; i < markers.length; i++) {
     const seg = html.slice(markers[i].index, markers[i + 1]?.index);
-    const hrefs = [...seg.matchAll(/href="(https?:\/\/[^"]+)"/gi)].map((m) => m[1].replace(/&amp;/g, "&")).filter((h) => VEGA_GATEWAY_RE.test(h));
+    const hrefs = [...seg.matchAll(/href="(https?:\/\/[^"]+)"/gi)].map((m) => m[1].replace(/&amp;/g, "&"))
+      // MoviesDrive's mdrive.lol pages: a header "Ep 01" sits next to the site's own
+      // nav links (home, this post, author), which are not episode files.
+      .filter((h) => VEGA_GATEWAY_RE.test(h) && !/\/\/mdrive\.[a-z]+\/(?:$|archive\/(?:\d+\/?$|author\/)|category\/|tag\/)/i.test(h));
     // Prefer fast-dl (G-Direct): its verify form POSTs straight through to the
     // file URL, while vgmlinks/vcloud hops really are captcha-gated.
     const url = hrefs.find((h) => /fast-dl/i.test(h))
@@ -369,18 +393,35 @@ async function hubcloudSearchRecoverFile(url) {
     const q = u.searchParams.get("q");
     const fromAc = u.searchParams.get("from_ac");
     if (!q || !fromAc) return null;
-    let decoded;
-    try { decoded = Buffer.from(q, "base64").toString("utf8"); } catch { return null; }
-    const api = `${u.origin}${u.pathname}?from_ac=${encodeURIComponent(fromAc)}&q=${encodeURIComponent(decoded)}&api=search&page=1`;
-    const r = await dnsFetch(api, { headers: { "User-Agent": UA, Accept: "application/json", Referer: url } });
-    if (!r.ok) return null;
-    const data = await r.json().catch(() => null);
+    // Older links carry q base64-encoded, newer ones as plain words.
+    let decoded = q;
+    if (!/\s/.test(q) && /^[A-Za-z0-9+/]+=*$/.test(q)) {
+      const b = Buffer.from(q, "base64").toString("utf8");
+      if (/^[\x20-\x7e]+$/.test(b)) decoded = b;
+    }
+    // The search matches poorly on long phrases ("Download X 2023 1080p" finds
+    // nothing): ask with the bare title, then pick the asked quality below.
+    const quality = decoded.match(/\b(2160|1080|720|480)p\b/i)?.[1];
+    const year = decoded.match(/\b(19|20)\d{2}\b/)?.[0];
+    const bare = decoded.replace(/^download\s+/i, "").replace(/\s*\b(?:(?:19|20)\d{2}|\d{3,4}p)\b.*$/i, "").trim() || decoded;
+    let data = null;
+    for (const term of [bare, decoded]) {
+      const api = `${u.origin}${u.pathname}?from_ac=${encodeURIComponent(fromAc)}&q=${encodeURIComponent(term)}&api=search&page=1`;
+      const r = await dnsFetch(api, { headers: { "User-Agent": UA, Accept: "application/json", Referer: url } });
+      if (!r.ok) continue;
+      data = await r.json().catch(() => null);
+      if (data?.hits?.length) break;
+    }
     // Only a file whose name carries the title: hits can be unrelated files.
     const words = cartoonNorm(decoded.replace(/^download\s+/i, "")).split(" ").filter((w) => w.length > 2 && !/^(19|20)\d\d$|^\d+p$/.test(w));
-    const hit = (data?.hits || []).find((h) => {
+    const matches = (data?.hits || []).filter((h) => {
       const name = cartoonNorm(h.file_name || "");
-      return words.length && words.slice(0, 3).every((w) => name.includes(w));
+      return words.length && words.slice(0, 3).every((w) => name.includes(w))
+        && (!year || !/\b(19|20)\d{2}\b/.test(name) || name.includes(year));
     });
+    // The asked quality first, plain x264 over HEVC/10-bit (wider player support).
+    const score = (h) => (quality && new RegExp(`\\b${quality}p`, "i").test(h.file_name) ? 0 : 2) + (/hevc|x265|10.?bit/i.test(h.file_name) ? 1 : 0);
+    const hit = matches.sort((a, b) => score(a) - score(b))[0];
     if (!hit?.url) return null;
     return hit.url;
   } catch { return null; }
@@ -500,6 +541,10 @@ async function resolveVegaLike({ base, name, searchBases }, type, title, season,
   const checked = await Promise.all(qualities.map(q => within(probeVegaMedia(q.url), 8000).then(url => url ? { ...q, url } : null)));
   qualities.splice(0, qualities.length, ...checked.filter(Boolean));
   if (!qualities.length) throw new Error(`${name}: download servers returned no playable video`);
+  // Fastest hosts first: the player starts on the first entry, and R2 "CF Storage"
+  // links crawl (<1 MB/s) and rate-limit (429) while Google serves 10+ MB/s.
+  const hostRank = (q) => (/GDrive|G-Direct/i.test(q.quality) ? 0 : /Pixeldrain/i.test(q.quality) ? 2 : /CF Storage/i.test(q.quality) ? 3 : 1);
+  qualities.sort((x, y) => hostRank(x) - hostRank(y));
 
   const playable = await fixAudio(qualities, name);
   return { cdn: new URL(postBase).hostname.replace(/^www\.|^new\d+\./, ""), verified: true, qualities: playable };
