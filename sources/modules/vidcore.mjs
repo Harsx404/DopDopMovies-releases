@@ -19,7 +19,11 @@ const isMovish = s => /^movy-fallback-movish-/.test(s.provider || '') && new URL
 function sourceHeaders(s) {
   const supplied = Object.fromEntries(Object.entries(s.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
   const referer = supplied.referer || (isMovish(s) ? 'https://movish.to/' : getHeadersForHost(new URL(s.url).hostname).Referer);
-  return { Referer: referer, Origin: supplied.origin || (referer ? new URL(referer).origin : undefined) };
+  const origin = supplied.origin || (referer ? new URL(referer).origin : undefined);
+  const out = {};
+  if (referer) out.Referer = referer;
+  if (origin) out.Origin = origin;
+  return out;
 }
 const headersFor = (url, s) => ({ ...getHeadersForHost(new URL(url).hostname), ...sourceHeaders(s) });
 function playlistError(body, status) {

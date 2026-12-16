@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.12.7",
+  "version": "2026.12.16.5",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
       "file": "modules/videasy.mjs",
-      "version": "1.3.2",
+      "version": "1.4.1",
       "config": {
         "apis": [
           {
@@ -59,7 +59,7 @@
     },
     "vidcore": {
       "file": "modules/vidcore.mjs",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "config": {
         "api": "https://vidrack.created.app",
         "referer": "https://vidcore.org/"
@@ -482,7 +482,7 @@
   "sources": [
     {
       "id": "videasy-miami",
-      "label": "Videasy Miami",
+      "label": "Miami",
       "kind": "hls",
       "note": "Up to 4K · subtitles",
       "subtitles": true,
@@ -491,7 +491,7 @@
     },
     {
       "id": "videasy-boise",
-      "label": "Videasy Boise",
+      "label": "Boise",
       "kind": "hls",
       "note": "Up to 4K · subtitles",
       "subtitles": true,
@@ -500,7 +500,7 @@
     },
     {
       "id": "videasy-chicago",
-      "label": "Videasy Chicago",
+      "label": "Chicago",
       "kind": "hls",
       "note": "1080p · subtitles",
       "subtitles": true,
@@ -509,7 +509,7 @@
     },
     {
       "id": "videasy-phoenix",
-      "label": "Videasy Phoenix",
+      "label": "Phoenix",
       "kind": "hls",
       "note": "1080p · subtitles",
       "subtitles": true,
@@ -518,7 +518,7 @@
     },
     {
       "id": "videasy-austin",
-      "label": "Videasy Austin",
+      "label": "Austin",
       "kind": "hls",
       "note": "1080p · Hindi + English audio",
       "subtitles": true,
@@ -617,19 +617,6 @@
       "resolveTimeoutMs": 45000
     },
     {
-      "id": "videasy-vyse",
-      "label": "Videasy Vyse",
-      "kind": "hls",
-      "note": "Hindi + English audio",
-      "subtitles": true,
-      "dualAudio": true,
-      "module": "videasy",
-      "params": {
-        "fallback": "vidzen"
-      },
-      "resolveTimeoutMs": 35000
-    },
-    {
       "id": "vidcore-nova",
       "label": "VidCore Nova",
       "kind": "hls",
@@ -674,6 +661,19 @@
       "note": "Almost every film & series · desktop app",
       "module": "vidfast",
       "resolveTimeoutMs": 60000
+    },
+    {
+      "id": "videasy-vyse",
+      "label": "Delhi",
+      "kind": "hls",
+      "note": "Hindi + English audio",
+      "subtitles": true,
+      "dualAudio": true,
+      "module": "videasy",
+      "params": {
+        "fallback": "vidzen"
+      },
+      "resolveTimeoutMs": 35000
     },
     {
       "id": "piratexplay",
@@ -854,6 +854,24 @@
       "files": true
     },
     {
+      "id": "embed-vidy",
+      "label": "Vidy",
+      "kind": "embed",
+      "note": "backup player · Vidy official embed",
+      "embed": {
+        "progress": true,
+        "movie": "https://www.vidy.st/movie/{id}",
+        "tv": "https://www.vidy.st/tv/{id}/{season}/{episode}",
+        "query": {
+          "autoplay": "true"
+        },
+        "accentQuery": {
+          "color": "{accent}"
+        },
+        "startQuery": "progress"
+      }
+    },
+    {
       "id": "embed-vidlink",
       "label": "VidLink",
       "kind": "embed",
@@ -980,8 +998,8 @@
     "modules/read-rco.mjs": "5256845a0eb4c22bf156bc078f45a807b83096c74f7168933aa8e92205d1248a",
     "modules/vega-domains.mjs": "9d8218e9fd162756b0ecbfacfc57c154dc8d0fab622f220a7b4f3f71ad2bcd53",
     "modules/vega.mjs": "b4c0aad1b350b4c166ba7ca235cc718bf0030f3a592fcc7c00f9d1e64dac1b7a",
-    "modules/vidcore.mjs": "c5aed40afa2f6c14123ea19a824be0232c09b4cd5171d694438abbc273698a8b",
-    "modules/videasy.mjs": "f7635e3cc8331978b66f64d03ddf8db5b6c545821f4ef58a8469a972e4fcab52",
+    "modules/vidcore.mjs": "25fc84e32deb554b078856ccbca978082cf61446271694ce625a921af05bd1df",
+    "modules/videasy.mjs": "afc033bd14fc807d02a0dd5721d8052fb48d78bb0d5cc97f30be56942893ed54",
     "modules/vidfast.mjs": "17ad8f30ca47134471b8cec342fc2363091bc17f1a99b31cdda559dfd640f21f",
     "modules/vidnest.mjs": "d2655c128fedb1e268c4ba316e61989094dcb79eec0844331eb16fc18aa6fc7b",
     "modules/vidsrc.mjs": "883dd86536d60aa186dbb04b78fb14e55d7cef3ae0f388973ad45bb5eec8659d",

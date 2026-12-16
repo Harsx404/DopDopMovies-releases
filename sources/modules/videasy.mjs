@@ -1,10 +1,12 @@
-// Videasy / Vidy (Yoru, Breach, Vyse) — encrypted-HLS city endpoints, with VidZen as fallback.
+// Videasy / Vidy (Miami, Boise, Chicago, Phoenix, Austin, Vyse) — encrypted-HLS city endpoints, with VidZen as fallback.
 //
 // DopDop source addon. Loaded by src/lib/source-pack.mjs: setup() runs once
 // with the app runtime and this module's config from index.json; resolve()
 // runs per play. Hosts and endpoints live in index.json, not here.
 
 let UA, dnsFetch, dnsFetchStream, getHeadersForHost, resolveUrl, VIDEASY_APIS, VIDEASY_ENDPOINTS, VIDEASY_CITIES, VIDZEN_API, VIDZEN_REFERER, VIDZEN_SERVERS;
+
+const ACCEPT_LANG = "en-US,en;q=0.9";
 
 export function setup(rt, config) {
   ({ UA, dnsFetch, dnsFetchStream, getHeadersForHost, resolveUrl } = rt);
@@ -66,9 +68,8 @@ function Df(l){const o=l.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(l.
 
 function Pf(l,o,e){const i=Df(l);const r=xf(o,e,i.length);for(let n=0;n<i.length;n++)i[n]^=r[n];for(let n=0;n<Ys.length;n++){if(i[n]!==Ys[n])throw new Error("decrypt failed");}return new TextDecoder("utf-8").decode(i.subarray(Ys.length));}
 
-// VidZen — vidcore.org's primary backend. /api/sources returns tokenized
-// master playlists (relative /api/stream/... paths) plus a sourcePool keyed by
-// server name; pool entries carry their own subtitles.
+// VidZen — /api/sources returns tokenized master playlists (relative /api/stream/... paths)
+// plus a sourcePool keyed by server name; pool entries carry their own subtitles.
 // /api/sources needs a short-lived per-title token, which the embed page
 // carries in its server-rendered props as "apiToken".
 async function vidzenToken(pagePath) {
@@ -98,7 +99,7 @@ async function vidzenStreams(base, server, token, referer) {
   }
   if (!streams.length) throw new Error(data.error || "no sources");
 
-  // Same playback check as VidCore — manifest + first segment.
+  // Playback check — manifest + first segment.
   const first = streams[0].url;
   const host = new URL(first).hostname;
   const sr = await dnsFetch(first, { headers: getHeadersForHost(host) });
@@ -154,9 +155,6 @@ async function resolveVidZen(tmdbId, type, season, episode, servers = VIDZEN_SER
 // vidy.st; the live backend is api.wecollege.net (speedracelight is dead).
 // City endpoints differ by audio: miami/boise may carry 4K, delhi = Hindi,
 // munich/berlin = German, paris = French, cancun = Spanish, rest = original.
-// City endpoints on api.wecollege.net — ordered per provider. Cities behind a
-// dead CDN fail the playback check and fall through to the next, the same way
-// the official player iterates its server list.
 async function resolveVideasy(provider, tmdbId, type, season, episode, hint = {}) {
   let lastErr = null;
   for (const base of VIDEASY_APIS) {
@@ -170,25 +168,32 @@ async function resolveVideasy(provider, tmdbId, type, season, episode, hint = {}
   throw lastErr;
 }
 
-// Yoru, Vyse and Breach ask the same service, which limits how often it's asked. They share a
+// Videasy servers ask the same service, which limits how often it's asked. They share a
 // title's seed for a little while, and after "too many requests" leave it alone for a few minutes
-// (playback goes to the fallback meanwhile) instead of asking again on every play.
+// instead of asking again on every play.
 const SEED_TTL_MS = 2 * 60_000;
 const LIMIT_PAUSE_MS = 5 * 60_000;
 const seeds = new Map();
 const limitedUntil = new Map();
+const refusedUntil = new Map();
+const REFUSED = "Videasy unavailable: the service is refusing this app";
 async function seedFor(base, tmdbId, fresh = false) {
   if ((limitedUntil.get(base.api) ?? 0) > Date.now()) throw new Error("rate limited");
+  if ((refusedUntil.get(base.api) ?? 0) > Date.now()) throw new Error(REFUSED);
   const key = `${base.api}|${tmdbId}`;
   const hit = seeds.get(key);
   if (!fresh && hit && Date.now() - hit.at < SEED_TTL_MS) return hit.seed;
   const pending = dnsFetch(`${base.api}/seed?mediaId=${tmdbId}`, {
-    headers: { "User-Agent": UA, Referer: base.referer, Origin: base.origin, Accept: "application/json" },
+    headers: {
+      "User-Agent": UA, Referer: base.referer, Origin: base.origin,
+      Accept: "application/json", "Accept-Language": ACCEPT_LANG,
+    },
     // The seed has taken 11-40s on a bad day; past 15s give up and let the
     // fallback answer inside the player's budget.
     signal: AbortSignal.timeout(15000),
   }).then(async (r) => {
     if (r.status === 429) { limitedUntil.set(base.api, Date.now() + LIMIT_PAUSE_MS); throw new Error("rate limited"); }
+    if (r.status === 403) { refusedUntil.set(base.api, Date.now() + LIMIT_PAUSE_MS); throw new Error(REFUSED); }
     const seed = JSON.parse(await r.text()).seed;
     if (!seed) throw new Error("no seed");
     return seed;
@@ -209,7 +214,7 @@ function metaFor(base, type, tmdbId) {
   const hit = metas.get(key);
   if (hit && Date.now() - hit.at < META_TTL_MS) return hit.meta;
   const get = (path) => dnsFetch(`${base.db}/3/${type}/${tmdbId}${path}?api_key=test`, {
-    headers: { "User-Agent": UA, Referer: base.referer }, signal: AbortSignal.timeout(8000),
+    headers: { "User-Agent": UA, Referer: base.referer, "Accept-Language": ACCEPT_LANG }, signal: AbortSignal.timeout(8000),
   }).then(async (r) => (r.ok ? JSON.parse(await r.text()) : null));
   // TV details carry no imdb_id; some cities (Austin) refuse a request without one.
   const meta = Promise.all([get(""), type === "tv" ? get("/external_ids").catch(() => null) : null])
@@ -249,15 +254,14 @@ async function resolveVideasyVia(base, provider, tmdbId, type, season, episode, 
   });
   if (totalSeasons) params.set("totalSeasons", totalSeasons);
 
-  // Cities run in parallel (like the official player's "best server" race) —
-  // a dead CDN would otherwise eat ~10s per city and blow the frontend's 20s
-  // budget. Each attempt snapshots params so a concurrent seed refresh can't
-  // desync its decryption key.
   // One city per server now (no race to lose), so it can take a little longer.
   const CITY_DEADLINE_MS = endpoints.length === 1 ? 20000 : 12000;
   const tryCity = async (endpoint) => {
     const p = new URLSearchParams(params);
-    const srcHeaders = { "User-Agent": UA, Referer: base.referer, Origin: base.origin, Accept: "*/*" };
+    const srcHeaders = {
+      "User-Agent": UA, Referer: base.referer, Origin: base.origin,
+      Accept: "*/*", "Accept-Language": ACCEPT_LANG,
+    };
     let r = await dnsFetch(`${base.api}/${endpoint}?${p}`, { headers: srcHeaders });
     let text = await r.text();
 
@@ -299,6 +303,7 @@ async function resolveVideasyVia(base, provider, tmdbId, type, season, episode, 
       verified: true,
       subtitles: data.subtitles,
       referer: base.referer,
+      headers: { Referer: base.referer, Origin: base.origin },
       provider: `videasy-${endpoint.split("/")[0]}`,
     };
   };
@@ -325,7 +330,6 @@ async function resolveVideasyVia(base, provider, tmdbId, type, season, episode, 
 
 export async function resolve(req, { source, params }) {
   const { id, type, season, episode } = req;
-  // VidZen is its own server in the list now, not a hidden fallback.
   if (params.only === "vidzen") return resolveVidZen(id, type, season, episode, params.server ? [params.server] : VIDZEN_SERVERS);
   const viaVideasy = resolveVideasy(source, id, type, season, episode, { title: req.title, year: req.year });
   if (params.fallback !== "vidzen") return viaVideasy;
