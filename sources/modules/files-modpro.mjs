@@ -19,10 +19,19 @@ export function setup(runtime, config = {}) {
 }
 
 const UA = () => rt.UA || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
+const isCatalog = (url) => Object.values(SITES).some((s) => { try { return new URL(url).hostname === new URL(s.base).hostname; } catch { return false; } });
 async function get(url, extra = {}) {
   const r = await rt.dnsFetch(url, { headers: { "User-Agent": UA(), ...extra }, signal: AbortSignal.timeout(25_000) });
+  const body = await r.text();
+  // The catalogs sit behind a Cloudflare check: the desktop app's verification
+  // window reads those pages (the person answers the check there).
+  if (r.status === 403 && isCatalog(url) && /<title>\s*Just a moment|cf-chl-|cf_chl_opt/i.test(body)) {
+    if (!globalThis.dopdopModproFetch) throw new Error("verification required — open the desktop app and retry");
+    const page = await globalThis.dopdopModproFetch(url);
+    return page.body;
+  }
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.text();
+  return body;
 }
 const text = (s) => String(s || "").replace(/<[^>]+>/g, " ").replace(/&#8211;|&ndash;/g, "-").replace(/&amp;/g, "&").replace(/&#0?39;|&#8217;/g, "'").replace(/\s+/g, " ").trim();
 const norm = (s) => String(s || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();

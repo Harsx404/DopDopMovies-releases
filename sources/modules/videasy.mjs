@@ -4,12 +4,13 @@
 // with the app runtime and this module's config from index.json; resolve()
 // runs per play. Hosts and endpoints live in index.json, not here.
 
-let UA, dnsFetch, dnsFetchStream, getHeadersForHost, resolveUrl, VIDEASY_APIS, VIDEASY_ENDPOINTS, VIDEASY_CITIES, VIDZEN_API, VIDZEN_REFERER, VIDZEN_SERVERS;
+let UA, dnsFetch, dnsFetchStream, plainFetch, getHeadersForHost, resolveUrl, VIDEASY_APIS, VIDEASY_ENDPOINTS, VIDEASY_CITIES, VIDZEN_API, VIDZEN_REFERER, VIDZEN_SERVERS;
 
 const ACCEPT_LANG = "en-US,en;q=0.9";
 
 export function setup(rt, config) {
   ({ UA, dnsFetch, dnsFetchStream, getHeadersForHost, resolveUrl } = rt);
+  plainFetch = rt.fetch;
   // apis: tried in order. "city" = /<city>/sources (current vidy.st backend),
   // "legacy" = <endpoint>/sources-with-title (old speedracelight backend).
   VIDEASY_APIS = config.apis;
@@ -26,13 +27,32 @@ export function setup(rt, config) {
 // a whole segment is megabytes, and the check was waiting for all of it.
 async function firstBytes(url, headers) {
   const options = { headers: { ...headers, Range: "bytes=0-1023" } };
-  if (!dnsFetchStream) { const r = await dnsFetch(url, options); return r.ok; }
-  const r = await dnsFetchStream(url, options);
-  try {
-    if (r.statusCode < 200 || r.statusCode >= 300) return false;
-    for await (const chunk of r.stream) if (chunk.length) return true;
-    return false;
-  } finally { r.stream.destroy(); }
+  if (dnsFetchStream) {
+    const r = await dnsFetchStream(url, options).catch(() => null);
+    if (r) {
+      try {
+        if (r.statusCode >= 200 && r.statusCode < 300) {
+          for await (const chunk of r.stream) if (chunk.length) return true;
+        }
+      } finally { r.stream.destroy(); }
+    }
+  } else {
+    const r = await dnsFetch(url, options).catch(() => null);
+    if (r?.ok) return true;
+  }
+  // CDN edges differ by route: one answers 403 over DoH while the ISP-resolved
+  // edge serves the same request (and the other way round on another day).
+  if (!plainFetch) return false;
+  const r = await plainFetch(url, { ...options, signal: AbortSignal.timeout(10000) }).catch(() => null);
+  try { return !!r?.ok; } finally { r?.body?.cancel?.().catch?.(() => {}); }
+}
+
+// Playlist fetch over DoH, then the ordinary route when DoH is refused.
+async function fetchEither(url, init) {
+  const r = await dnsFetch(url, init).catch((e) => { if (!plainFetch) throw e; return null; });
+  if (r?.ok || !plainFetch) return r;
+  const p = await plainFetch(url, { ...init, signal: AbortSignal.timeout(10000) }).catch(() => null);
+  return p?.ok ? p : r || p;
 }
 
 // --- Videasy decryption functions ---
@@ -284,7 +304,7 @@ async function resolveVideasyVia(base, provider, tmdbId, type, season, episode, 
     const firstHost = new URL(first).hostname;
     const streamHeaders = { "User-Agent": UA, Referer: base.referer, Origin: base.origin };
     try {
-      const mr = await dnsFetch(first, { headers: streamHeaders });
+      const mr = await fetchEither(first, { headers: streamHeaders });
       const mText = await mr.text();
       const segLine = mText.split("\n").map((l) => l.trim()).find((l) => l && !l.startsWith("#"));
       const segOk = !segLine || await firstBytes(resolveUrl(first, segLine), streamHeaders);

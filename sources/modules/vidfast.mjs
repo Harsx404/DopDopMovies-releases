@@ -5,10 +5,11 @@
 //
 // DopDop source addon. Hosts live in index.json, not here.
 
-let UA, dnsFetch, captureStream, BASE;
+let UA, dnsFetch, plainFetch, captureStream, BASE;
 
 export function setup(rt, config) {
   ({ UA, dnsFetch, captureStream } = rt);
+  plainFetch = rt.fetch;
   BASE = config.base;
 }
 
@@ -42,12 +43,17 @@ export function qualities(masterUrl, text, referer) {
   return out;
 }
 
-export async function resolve(req) {
+export async function resolve(req, { params = {} } = {}) {
   if (!captureStream) throw new Error("VidFast: needs the DopDop desktop app");
-  const stream = await captureStream(embedUrl(req), `${BASE}/`);
+  const stream = await captureStream(embedUrl(req), `${BASE}/`, params.server ? { server: params.server } : undefined);
   if (!stream?.url) throw new Error("VidFast: no stream appeared in the player");
   const referer = (() => { try { return new URL(stream.referer || BASE).origin + "/"; } catch { return `${BASE}/`; } })();
-  const r = await dnsFetch(stream.url, { headers: { "User-Agent": UA, Referer: referer }, signal: AbortSignal.timeout(12000) });
+  // The CDN wants the player's Origin. Its edges also differ by route (DoH vs the
+  // ISP's DNS), so a refused answer is retried on the other route.
+  const headers = { "User-Agent": UA, Referer: referer, Origin: new URL(referer).origin };
+  let r = await dnsFetch(stream.url, { headers, signal: AbortSignal.timeout(12000) }).catch(() => null);
+  if ((!r || !r.ok) && plainFetch) r = await plainFetch(stream.url, { headers, signal: AbortSignal.timeout(12000) }).catch(() => r);
+  if (!r) throw new Error("VidFast: playlist unreachable");
   const text = await r.text();
   if (!r.ok || !text.trimStart().startsWith("#EXTM3U")) throw new Error(`VidFast: playlist HTTP ${r.status}`);
   return { verified: true, cdn: new URL(stream.url).hostname, qualities: qualities(stream.url, text, referer), subtitles: [] };

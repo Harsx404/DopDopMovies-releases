@@ -25,7 +25,7 @@ async function resolveAnimeParadise(query, epNum) {
   // so results[0] can be trusted without a word-overlap floor (which would
   // also reject correctly-matched romanized titles like "Kimetsu no Yaiba").
   const searchUrl = `${API}/search?q=${encodeURIComponent(query)}`;
-  const searchResp = await dnsFetch(searchUrl, { headers: { "User-Agent": UA, Accept: "application/json" } });
+  const searchResp = await dnsFetch(searchUrl, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
   const searchData = JSON.parse(await searchResp.text());
   const results = searchData.data || [];
   if (results.length === 0) throw new Error(`AnimeParadise: no results for "${query}"`);

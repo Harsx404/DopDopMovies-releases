@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.16.5",
+  "version": "2026.12.22.1",
   "minApp": "1.2.21",
   "modules": {
     "videasy": {
       "file": "modules/videasy.mjs",
-      "version": "1.4.1",
+      "version": "1.4.2",
       "config": {
         "apis": [
           {
@@ -101,7 +101,7 @@
     },
     "cartoons": {
       "file": "modules/cartoons.mjs",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "config": {
         "supercartoons": "https://www.supercartoons.net",
         "toonjet": "https://www.toonjet.com",
@@ -110,14 +110,14 @@
     },
     "kaa": {
       "file": "modules/kaa.mjs",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "config": {
-        "base": "https://kaa.lt"
+        "base": "https://kaa.al"
       }
     },
     "animeparadise": {
       "file": "modules/animeparadise.mjs",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "config": {
         "api": "https://api.animeparadise.moe",
         "stream": "https://stream.animeparadise.moe",
@@ -411,7 +411,7 @@
     },
     "files-modpro": {
       "file": "modules/files-modpro.mjs",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "config": {
         "sites": {
           "uhdmovies": {
@@ -447,7 +447,7 @@
     },
     "vidfast": {
       "file": "modules/vidfast.mjs",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "config": {
         "base": "https://vidfast.vc"
       }
@@ -656,10 +656,54 @@
     },
     {
       "id": "vidfast",
-      "label": "VidFast",
+      "label": "VidFast vRapid",
       "kind": "hls",
-      "note": "Almost every film & series · desktop app",
+      "note": "Almost every film & series · up to 4K · desktop app",
       "module": "vidfast",
+      "resolveTimeoutMs": 60000
+    },
+    {
+      "id": "vidfast-vblaze",
+      "label": "VidFast vBlaze",
+      "kind": "hls",
+      "note": "Up to 4K · desktop app",
+      "module": "vidfast",
+      "params": {
+        "server": "vBlaze"
+      },
+      "resolveTimeoutMs": 60000
+    },
+    {
+      "id": "vidfast-cobra",
+      "label": "VidFast Cobra",
+      "kind": "hls",
+      "note": "Original audio · desktop app",
+      "module": "vidfast",
+      "params": {
+        "server": "Cobra"
+      },
+      "resolveTimeoutMs": 60000
+    },
+    {
+      "id": "vidfast-bravo",
+      "label": "VidFast Bravo",
+      "kind": "hls",
+      "note": "Original audio · desktop app",
+      "module": "vidfast",
+      "params": {
+        "server": "Bravo"
+      },
+      "resolveTimeoutMs": 60000
+    },
+    {
+      "id": "vidfast-delta",
+      "label": "VidFast Delta",
+      "kind": "hls",
+      "note": "Original audio · desktop app",
+      "module": "vidfast",
+      "params": {
+        "server": "Delta"
+      },
       "resolveTimeoutMs": 60000
     },
     {
@@ -958,13 +1002,13 @@
     "modules/adult-feed.mjs": "19c77682c16d00afed07e0bb809f787d3e6f20121fd372e049540f9ccb4c4b12",
     "modules/adult-nhentai.mjs": "629a422ecb1c027954db1ff6db7d9c93ba44f352455de9916aec01eaa3e4a11d",
     "modules/adult-video.mjs": "f2803990ef00ea766282c22ab23492c67fe3e7931e8426ce8769d565cf78d836",
-    "modules/animeparadise.mjs": "5c2a2cc89804ff15fc20853f4fa5b5ef0c14fb30ed6953fc6c8ec7fdec195170",
+    "modules/animeparadise.mjs": "935c6df48eb458e2679b41312a230e474196a6cb5e6eabb2217d0cc6c5ef5ce9",
     "modules/audio-jiosaavn.mjs": "1f38be6ecb1cea08a5b4800a222079f1d85b71c50eda664d6085294a0fd15991",
     "modules/audio-radio.mjs": "fa5bd058b22fffb290b7ce9d0ab259e1a72d98443c8ba0e782bbb347e151df3c",
-    "modules/cartoons.mjs": "9f2111a190d03281a20762afe50355dc80d3ca0a01926bda057ddbf69f6ee74f",
+    "modules/cartoons.mjs": "920d03050cff15d566d7f542345442b6092db6b2b9a38d7403ecb35312cdab84",
     "modules/cno.mjs": "5f03f151a390a52486a3aa483930279726bace61cb054f41ee7e106c70221119",
     "modules/dramafren.mjs": "72c069fe6fc5bd98566117a701a7976bed83023d4db94ae70571e1eaa317330d",
-    "modules/files-modpro.mjs": "6ab64a95789eafb6e4247b8e725cb5758cd9ac908bb596d51e7ec2cccb9ae3d9",
+    "modules/files-modpro.mjs": "7b1cb717fbb365f90ebf40239e24c38c5a7ae4c71a4bfd83fbeefcc6b17a1a54",
     "modules/games-ankergames.mjs": "6569d699e07208fa38e701df15ba1747887b64d15f123c49c6c5b80f1ba02db1",
     "modules/games-astralgames.mjs": "2522836ae106d40feb5ae607778b68c26dd66f6c97ae79cdd56ca996689c81ee",
     "modules/games-browser.mjs": "179736e7fcc656c1d3fff321daa41cb59db744440630ffd062bd943603526654",
@@ -974,7 +1018,7 @@
     "modules/games-gogrevived.mjs": "1463369daaae40ff8d1bc12d4658479495f4214b91b939468bcacdf697555f0c",
     "modules/games-m4ckd0ge.mjs": "875c28cf8777f1c837540d632d9b2886d10dce794fdb97558c0d8ffc9bb15490",
     "modules/hianime.mjs": "3d371da956f9cf21c7724d391ef7fc2b4e7760408d8cf4c430b8de003489042f",
-    "modules/kaa.mjs": "d945db3e2c337a36bb2e9e4a9a29f80b900e6030f4cee502ab3729bd917dd1cc",
+    "modules/kaa.mjs": "76a6cee144a144d70adb965a2046866ca0851c8914647cbc01b42bae25f02ded",
     "modules/katdrama.mjs": "0bfde56bcfaccadca298a930129bdde1a449a565153d26ea7a3b2ec1a55f3792",
     "modules/kissasian.mjs": "952cd035e9ea96114862159b83c3f38044c959d7f1dfe9436beba053315b9d3d",
     "modules/kisskh.mjs": "246e66f1993a36767f06a3bb55045c23eb893e1eceded6f6409b0ebd72d35d42",
@@ -999,8 +1043,8 @@
     "modules/vega-domains.mjs": "9d8218e9fd162756b0ecbfacfc57c154dc8d0fab622f220a7b4f3f71ad2bcd53",
     "modules/vega.mjs": "b4c0aad1b350b4c166ba7ca235cc718bf0030f3a592fcc7c00f9d1e64dac1b7a",
     "modules/vidcore.mjs": "25fc84e32deb554b078856ccbca978082cf61446271694ce625a921af05bd1df",
-    "modules/videasy.mjs": "afc033bd14fc807d02a0dd5721d8052fb48d78bb0d5cc97f30be56942893ed54",
-    "modules/vidfast.mjs": "17ad8f30ca47134471b8cec342fc2363091bc17f1a99b31cdda559dfd640f21f",
+    "modules/videasy.mjs": "ea6ee39585deff924ef9155f4d7b7efcff02e8305b3976158ddb8979ef02dd66",
+    "modules/vidfast.mjs": "292abfa73aa9e3a414865e60be4206ff3d40525b3907e50843c3ec603f772e19",
     "modules/vidnest.mjs": "d2655c128fedb1e268c4ba316e61989094dcb79eec0844331eb16fc18aa6fc7b",
     "modules/vidsrc.mjs": "883dd86536d60aa186dbb04b78fb14e55d7cef3ae0f388973ad45bb5eec8659d",
     "modules/wing-crush.wasm": "40c923580779e2a850fc5ab3f0046be565ed717883cf4547ed3a87de2450bdcf",

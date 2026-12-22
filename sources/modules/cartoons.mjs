@@ -57,31 +57,64 @@ async function resolveCartoonByTitle(title, epTitle, find) {
   throw new Error("no cartoon match");
 }
 
-// SuperCartoons (supercartoons.net) — WordPress site, ?s= search →
-// /cartoon/{slug}/ page → JWPlayer config has a direct mp4 on ww.supercartoons.net.
+// SuperCartoons (supercartoons.net) — static Astro site. Search runs client-side
+// (Pagefind), so titles are matched against the slugs in /video-sitemap.xml and,
+// for a series title, the series' own page (/serie/{slug}/). Cartoon pages carry
+// a plain <video src="…mp4">.
+let scIndex = null;
+async function superCartoonsIndex(BASE) {
+  if (scIndex && Date.now() - scIndex.at < 6 * 3600_000) return scIndex;
+  const get = async (p) => {
+    const r = await dnsFetch(BASE + p, { headers: { "User-Agent": UA, Referer: BASE + "/" }, signal: AbortSignal.timeout(15000) });
+    return r.ok ? r.text() : "";
+  };
+  // /search/ (no query) shows only the site-wide "Most watched" strip, which every
+  // series page also carries: those links are left out of a series' own list.
+  const [sitemap, series, common] = await Promise.all([get("/video-sitemap.xml"), get("/serie/series/"), get("/search/")]);
+  const cartoons = [...new Set(sitemap.match(/\/cartoon\/[a-z0-9-]+\//gi) || [])];
+  const serie = [...new Set(series.match(/\/serie\/[a-z0-9-]+\//gi) || [])].filter((l) => l !== "/serie/series/");
+  if (!cartoons.length) throw new Error("SuperCartoons: catalog unavailable");
+  scIndex = { at: Date.now(), cartoons, serie, common: new Set(common.match(/\/cartoon\/[a-z0-9-]+\//gi) || []) };
+  return scIndex;
+}
+
+async function superCartoonsFile(BASE, path) {
+  const page = await dnsFetch(BASE + path, { headers: { "User-Agent": UA, Referer: BASE + "/" } });
+  if (!page.ok) return null;
+  const html = await page.text();
+  const file = html.match(/<video[^>]+src="(https?:\/\/[^"]+\.mp4)"/i) || html.match(/file\s*:\s*"(https?:\/\/[^"]+\.mp4)"/i);
+  return file ? file[1] : null;
+}
+
 async function resolveSuperCartoons(title, epTitle) {
   const BASE = SUPERCARTOONS_BASE;
-  return resolveCartoonByTitle(title, epTitle, async (q) => {
-    const r = await dnsFetch(`${BASE}/?s=${encodeURIComponent(q)}`, {
-      headers: { "User-Agent": UA, Referer: BASE + "/" },
-    });
-    if (!r.ok) return null;
-    const links = [...new Set((await r.text()).match(/\/cartoon\/[a-z0-9-]+\//gi) || [])];
-    if (!links.length) return null;
-    const best = links
-      .map((l) => ({ l, s: cartoonScore(q, l.slice(9, -1)) }))
-      .sort((a, b) => b.s - a.s)[0];
-    if (!best || best.s < 0.34) return null;
-    const page = await dnsFetch(BASE + best.l, { headers: { "User-Agent": UA, Referer: BASE + "/" } });
-    if (!page.ok) return null;
-    const file = (await page.text()).match(/file\s*:\s*"(https?:\/\/[^"]+\.mp4)"/i);
-    if (!file) return null;
-    return {
-      cdn: "ww.supercartoons.net",
-      qualities: [{ quality: "auto", url: file[1], type: "mp4", cdn: "ww.supercartoons.net" }],
-      verified: true,
-    };
-  });
+  const { cartoons, serie, common } = await superCartoonsIndex(BASE);
+  const best = (links, q, cut) => {
+    const hit = links.map((l) => ({ l, s: cartoonScore(q, l.split("/")[2]) })).sort((a, b) => b.s - a.s)[0];
+    return hit && hit.s >= cut ? hit.l : null;
+  };
+  const done = (url) => ({ cdn: new URL(url).hostname, qualities: [{ quality: "auto", url, type: "mp4", cdn: new URL(url).hostname }], verified: true });
+  // An episode title names one short; a series title plays that series' first cartoon.
+  if (epTitle) {
+    const l = best(cartoons, epTitle, 0.75);
+    const url = l && await superCartoonsFile(BASE, l);
+    if (url) return done(url);
+  }
+  for (const q of [title, epTitle].filter(Boolean)) {
+    const s = best(serie, q, 0.75);
+    if (s) {
+      const r = await dnsFetch(BASE + s, { headers: { "User-Agent": UA, Referer: BASE + "/" } });
+      const eps = r.ok ? [...new Set((await r.text()).match(/\/cartoon\/[a-z0-9-]+\//gi) || [])].filter((l) => !common.has(l)) : [];
+      for (const ep of eps.slice(0, 3)) {
+        const url = await superCartoonsFile(BASE, ep);
+        if (url) return done(url);
+      }
+    }
+    const l = best(cartoons, q, 0.75);
+    const url = l && await superCartoonsFile(BASE, l);
+    if (url) return done(url);
+  }
+  throw new Error("no cartoon match");
 }
 
 // ToonJet (toonjet.com) — /cartoons/ lists series pages (/cartoons/{Series}/)

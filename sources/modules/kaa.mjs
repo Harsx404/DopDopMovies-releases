@@ -42,7 +42,7 @@ function titleQueryVariants(title) {
 }
 
 // ============================================================================
-// KickAssAnime (kaa.lt) — anime provider, title-keyed, clean JSON API.
+// KickAssAnime (kaa.al) — anime provider, title-keyed, clean JSON API.
 // Ported from Zenda-Cross/vega-providers kickAssAnime.
 // Flow: POST /api/fsearch → /api/show/{slug}/language → /api/show/{slug}/episodes
 // → /api/show/{slug}/episode/ep-{n}-{epSlug} → servers[] → player page embeds
@@ -228,7 +228,7 @@ async function resolveKaa(title, type, season, episode, tmdbId, animeLang) {
     if (overflow) err.overflow = overflow;
     throw err;
   }
-  return { cdn: "kaa.lt", verified: true, qualities, subtitles };
+  return { cdn: new URL(KAA_BASE).hostname, verified: true, qualities, subtitles };
 }
 
 // TMDB may list a sequel inside season 1 (Solo Leveling: 25 eps) while KAA
